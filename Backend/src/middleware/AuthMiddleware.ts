@@ -4,6 +4,8 @@ import pool from "../DB/db";
 export type AuthenticatedUser = {
   userId: string;
   userType: string | null;
+  // the company of the session (the button rights of a restricted user are kept per company)
+  CoID: string;
 };
 
 export interface AuthenticatedRequest extends Request {
@@ -13,6 +15,7 @@ export interface AuthenticatedRequest extends Request {
 type SessionUserRow = {
   userId: string;
   userType: string | null;
+  CoID: string | null;
   userStatus: string | null;
 };
 
@@ -55,6 +58,7 @@ export const requireAuthentication = async (
         SELECT
           userlogin.fuserid AS "userId",
           userlogin.fusertype AS "userType",
+          usersession.fcoid AS "CoID",
           userlogin.fuserstatus AS "userStatus"
         FROM dbo.tblusersession AS usersession
         JOIN dbo.tbluserlogin AS userlogin
@@ -81,6 +85,7 @@ export const requireAuthentication = async (
     req.user = {
       userId: user.userId,
       userType: user.userType,
+      CoID: user.CoID ?? "",
     };
     next();
   } catch (error: unknown) {

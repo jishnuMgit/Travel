@@ -23,6 +23,17 @@ import CustomerDivisionPage from "../pages/Travel/Setup/Customerdivisionpage";
 import BudgetPage from "../pages/Travel/Sales/Budgetpage";
 import HotelSalesAttachPage from "../pages/Travel/Setup/HotelSalesAttachPage";
 import SupplierInvoiceAttachPage from "../pages/Travel/Setup/SupplierInvoiceAttachPage";
+import CompanyPage from "../pages/Administration/CompanyPage";
+import BranchPage from "../pages/Administration/BranchPage";
+import YearPage from "../pages/Administration/YearPage";
+import DocumentPage from "../pages/Administration/DocumentPage";
+import UserLoginPage from "../pages/Security/UserLogin/UserLoginPage";
+import UserPermissionMenuPage from "../pages/Security/UserPermissionMenu/UserPermissionMenuPage";
+import UserPermissionBranchPage from "../pages/Security/UserPermissionBranch/UserPermissionBranchPage";
+import UserAuditPage from "../pages/Security/UserAudit/UserAuditPage";
+import UserTransactionAuditPage from "../pages/Security/UserTransactionAudit/UserTransactionAuditPage";
+import SetDefaultBranchPage from "../pages/Settings/SetDefaultBranchPage";
+import SetDocumentNoPage from "../pages/Settings/SetDocumentNoPage";
 
 const AppRoutes = () => (
   <Routes>
@@ -73,6 +84,17 @@ const AppRoutes = () => (
     <Route path="/dev/BudgetPage" element={<BudgetPage />} />
     <Route path="/dev/HotelSalesAttach" element={<HotelSalesAttachPage/>}/>
     <Route path="/dev/SupplierInvoiceAttachPage" element={<SupplierInvoiceAttachPage/>}/>
+    <Route path="/Administration/CompanyPage" element={<CompanyPage />} />
+    <Route path="/Administration/Branch" element={<BranchPage />} />
+    <Route path="/Administration/Year" element={<YearPage />} />
+    <Route path="/Administration/Document" element={<DocumentPage />} />
+    <Route path="/Security/UserLogin" element={<UserLoginPage />} />
+    <Route path="/Security/UserPermissionMenu" element={<UserPermissionMenuPage />} />
+    <Route path="/Security/UserPermissionBranch" element={<UserPermissionBranchPage />} />
+    <Route path="/Security/UserAudit" element={<UserAuditPage />} />
+    <Route path="/Security/UserTransactionAudit" element={<UserTransactionAuditPage />} />
+    <Route path="/Setting/SetDefaultBranch" element={<SetDefaultBranchPage />} />
+    <Route path="/Settings/SetDocumentNo" element={<SetDocumentNoPage />} />
   </Routes>
 );
 

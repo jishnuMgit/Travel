@@ -9,7 +9,10 @@ export function useMenuTree() {
   const userType = useMemo(() => localStorage.getItem("userType"), []);
 
   const menuTree = useMemo(() => {
-    const tree = [TRAVEL_NODE, ...buildMenuTree(menus)];
+    // Travel comes right after Dashboard ("00"); at the start when the user has no Dashboard menu
+    const tree = buildMenuTree(menus);
+    const dashboardIndex = tree.findIndex((node) => node.fmenuid === "00");
+    tree.splice(dashboardIndex + 1, 0, TRAVEL_NODE);
 
     if (userType === "AU") {
       tree.push(ADMINISTRATION_NODE);

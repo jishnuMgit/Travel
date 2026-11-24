@@ -1,0 +1,711 @@
+import React, { useEffect, useRef, useState } from "react";
+import Select, {
+  type StylesConfig,
+  type SingleValue,
+} from "react-select";
+import Header from "../../components/common/Header";
+import selectComponents from "../../components/common/selectComponents";
+import { useCtrlShortcuts } from "../../hooks/useCtrlShortcuts";
+import { useConfirmModal } from "../../hooks/useConfirmModal";
+import { deleteSuccessMessage } from "../../hooks/deleteMessage";
+import { useMessageModal } from "../../hooks/useMessageModal";
+import TransactionActions from "../../components/common/TransactionActions";
+
+type Option = {
+  value: string;
+  label: string;
+};
+
+type CompanyData = {
+  fCoID: string;
+  fCoName?: string | null;
+  fCoName_AR?: string | null;
+  fCoName_Short?: string | null;
+  fCoName_QR?: string | null;
+  fCoVATNo?: string | null;
+  fCoVATNo_AR?: string | null;
+  fBG2ARAP?: string | null;
+  fYCMethod?: string | null;
+};
+
+const API = `${import.meta.env.VITE_API_BASE_URL}/companies`;
+
+// Enter key moves focus in this order
+const FIELD_ORDER = [
+  "txtCoID",
+  "txtCoName",
+  "txtCoName_AR",
+  "txtCoName_Short",
+  "txtCoName_QR",
+  "txtCoVATNo",
+  "txtCoVATNo_AR",
+  "lkpBG2ARAP",
+  "lkpYearClosingMethod",
+  "btnSave",
+];
+
+const CompanyPage: React.FC = () => {
+  // ============================================================
+  // STATE
+  // ============================================================
+
+  const [txtCoID, setCoID] = useState("");
+  const [txtCoName, setCoName] = useState("");
+  const [txtCoName_AR, setCoName_AR] = useState("");
+  const [txtCoName_Short, setCoName_Short] = useState("");
+  const [txtCoName_QR, setCoName_QR] = useState("");
+  const [txtCoVATNo, setCoVATNo] = useState("");
+  const [txtCoVATNo_AR, setCoVATNo_AR] = useState("");
+
+  const [lkpBG2ARAP, setBG2ARAP] = useState<Option | null>(null);
+
+  const [lkpYearClosingMethod, setYearClosingMethod] =
+    useState<Option | null>(null);
+
+  const [yearClosingMethodOptions, setYearClosingMethodOptions] =
+    useState<Option[]>([]);
+
+  // empty = new record, filled = editing an existing record
+  const [originalCoID, setOriginalCoID] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  // ============================================================
+  // OPTIONS
+  // ============================================================
+
+  const bg2ARAPOptions: Option[] = [
+    { value: "Yes", label: "Yes" },
+    { value: "No", label: "No" },
+  ];
+
+  // ============================================================
+  // INPUT STYLE
+  // ============================================================
+
+  const inputClass = "w-full input-style";
+
+  const smallInputClass = "w-[50%] input-style";
+
+  // ============================================================
+  // REACT SELECT STYLE
+  // ============================================================
+
+  const selectStyles1: StylesConfig<Option, false> = {
+    control: (base, state) => ({
+      ...base,
+      minHeight: "30px",
+      height: "30px",
+      width: "25%",
+      border: "1px solid #d1d5db",
+      borderRadius: "4px",
+      boxShadow: "none",
+      backgroundColor: state.isFocused ? "#eefbf4" : "#ffffff",
+      fontSize: "14px",
+      cursor: "pointer",
+
+      "&:hover": {
+        borderColor: "#9fdfbc",
+      },
+    }),
+
+    valueContainer: (base) => ({
+      ...base,
+      height: "23px",
+      minHeight: "23px",
+      padding: "0 6px",
+    }),
+
+    singleValue: (base) => ({
+      ...base,
+      margin: 0,
+      color: "#374151",
+      fontSize: "14px",
+    }),
+
+    placeholder: (base) => ({
+      ...base,
+      margin: 0,
+      color: "#808080",
+      fontSize: "14px",
+    }),
+
+    input: (base) => ({
+      ...base,
+      margin: 0,
+      padding: 0,
+      fontSize: "14px",
+      color: "#374151",
+    }),
+
+    indicatorsContainer: (base) => ({
+      ...base,
+      height: "23px",
+    }),
+
+    dropdownIndicator: (base) => ({
+      ...base,
+      padding: "2px 4px",
+      color: "#aeb8c2",
+
+      "&:hover": {
+        color: "#808080",
+      },
+    }),
+
+    indicatorSeparator: () => ({
+      display: "none",
+    }),
+
+    menu: (base) => ({
+      ...base,
+      zIndex: 9999,
+      marginTop: "2px",
+      fontSize: "14px",
+      borderRadius: "2px",
+      overflow: "hidden",
+    }),
+
+    menuList: (base) => ({
+      ...base,
+      padding: 0,
+      maxHeight: "180px",
+    }),
+
+    option: (base, state) => ({
+      ...base,
+      padding: "5px 8px",
+      fontSize: "14px",
+      color: "#374151",
+      cursor: "pointer",
+
+      backgroundColor: state.isSelected
+        ? "#dff5e9"
+        : state.isFocused
+          ? "#eefbf4"
+          : "#ffffff",
+
+      "&:active": {
+        backgroundColor: "#dff5e9",
+      },
+    }),
+  };
+
+  // ============================================================
+  // LOAD OPTIONS
+  // ============================================================
+
+  useEffect(() => {
+    let cancelled = false;
+    const PstrCoID = localStorage.getItem("PstrCoID") ?? "";
+
+    if (!PstrCoID) {
+      return;
+    }
+
+    const loadYearClosingMethods = async () => {
+      try {
+        const res = await fetch(
+          `${API}/year-closing-methods?PstrCoID=${encodeURIComponent(PstrCoID)}`,
+        );
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          notify.error(data.message || "Failed to load year closing methods");
+          return;
+        }
+        if (cancelled) return;
+
+        setYearClosingMethodOptions(
+          data.methods.map((method: { value: string; label: string }) => ({
+            value: method.value,
+            label: method.label,
+          })),
+        );
+      } catch {
+        if (!cancelled) notify.error("Failed to load year closing methods");
+      }
+    };
+
+    loadYearClosingMethods();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // ============================================================
+  // ENTER KEY NAVIGATION
+  // ============================================================
+
+  const menuOpenRef = useRef(false);
+
+  const focusNext = (currentId: string) => {
+    const i = FIELD_ORDER.indexOf(currentId);
+    const nextId = FIELD_ORDER[i + 1];
+    if (nextId) document.getElementById(nextId)?.focus();
+  };
+
+  // For text inputs
+  const handleEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    focusNext(e.currentTarget.id);
+  };
+
+  // For react-select: Enter picks an option while the menu is open,
+  // and moves to the next control when the menu is closed
+  const handleSelectEnter =
+    (id: string) => (e: React.KeyboardEvent<HTMLDivElement>) => {
+      if (e.key === "Enter" && !menuOpenRef.current) {
+        e.preventDefault();
+        focusNext(id);
+      }
+    };
+
+  // ============================================================
+  // CLEAR
+  // ============================================================
+
+  const handleClear = () => {
+    setCoID("");
+    setCoName("");
+    setCoName_AR("");
+    setCoName_Short("");
+    setCoName_QR("");
+    setCoVATNo("");
+    setCoVATNo_AR("");
+
+    setBG2ARAP(null);
+    setYearClosingMethod(null);
+
+    setOriginalCoID("");
+  };
+
+  // ============================================================
+  // SAVE
+  // ============================================================
+
+  const handleSave = async () => {
+    if (!txtCoID.trim()) {
+      notify.warning("Company ID is required");
+      document.getElementById("txtCoID")?.focus();
+      return;
+    }
+    if (!txtCoName.trim()) {
+      notify.warning("Company Name is required");
+      document.getElementById("txtCoName")?.focus();
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const res = await fetch(API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          originalCoID,
+          coID: txtCoID,
+          coName: txtCoName,
+          coNameAR: txtCoName_AR,
+          coNameShort: txtCoName_Short,
+          coNameQR: txtCoName_QR,
+          coVatNo: txtCoVATNo,
+          coVatNoAR: txtCoVATNo_AR,
+          bg2ARAP: lkpBG2ARAP?.value ?? "",
+          yearClosingMethod: lkpYearClosingMethod?.value ?? "",
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        notify.error(data.message || "Not saved, try again");
+        return;
+      }
+      notify.success(data.message);
+      handleClear();
+      document.getElementById("txtCoID")?.focus();
+    } catch {
+      notify.error("Not saved, try again");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // ============================================================
+  // SEARCH
+  // ============================================================
+
+  // Fills every field from the API response
+  const fillForm = (c: CompanyData) => {
+    setCoID(c.fCoID ?? "");
+    setCoName(c.fCoName ?? "");
+    setCoName_AR(c.fCoName_AR ?? "");
+    setCoName_Short(c.fCoName_Short ?? "");
+    setCoName_QR(c.fCoName_QR ?? "");
+    setCoVATNo(c.fCoVATNo ?? "");
+    setCoVATNo_AR(c.fCoVATNo_AR ?? "");
+
+    setBG2ARAP(bg2ARAPOptions.find((o) => o.value === c.fBG2ARAP) ?? null);
+    setYearClosingMethod(
+      yearClosingMethodOptions.find((o) => o.value === c.fYCMethod) ?? null,
+    );
+    setOriginalCoID(c.fCoID);
+  };
+
+  // Returns true when the company was found and loaded
+  const loadCompany = async (
+    id: string,
+    showErrors: boolean,
+  ): Promise<boolean> => {
+    try {
+      const res = await fetch(`${API}/${encodeURIComponent(id)}`);
+
+      if (res.status === 404) return false;
+
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        if (showErrors) notify.error(data.message || "Search failed");
+        return false;
+      }
+
+      fillForm(data.company);
+      return true;
+    } catch {
+      if (showErrors) notify.error("Search failed");
+      return false;
+    }
+  };
+
+  // the common themed question window, and the messages as the common message window (as on the Payment screen - not a toast)
+  const { confirm, dialog } = useConfirmModal();
+  const { notify, dialog: messageDialog } = useMessageModal("Company");
+
+  // Search button
+  const handleSearch = async () => {
+    const id = txtCoID.trim();
+    if (!id) {
+      notify.warning("Enter a Company ID to search");
+      document.getElementById("txtCoID")?.focus();
+      return;
+    }
+    const found = await loadCompany(id, true);
+    if (!found) notify.info("Company not found");
+  };
+
+  // Runs when the cursor leaves the Company ID box
+  const handleCoIDBlur = async (e: React.FocusEvent<HTMLInputElement>) => {
+    const next = (e.relatedTarget as HTMLElement | null)?.id;
+    if (next === "btnClear" || next === "btnSearch") return;
+
+    const id = txtCoID.trim();
+    if (!id) return;
+    if (id === originalCoID) return;
+
+    const found = await loadCompany(id, false);
+
+    if (!found && originalCoID) {
+      const keepId = id;
+      handleClear();
+      setCoID(keepId);
+    }
+  };
+
+  // ============================================================
+  // DELETE
+  // ============================================================
+
+  const handleDelete = async () => {
+    if (!originalCoID) {
+      notify.warning("Search for a company first");
+      return;
+    }
+    // the question and the buttons of the Payment screen
+    const shouldDelete = await confirm({
+      title: "Company",
+      message: "Do you want to Delete?",
+      confirmLabel: "Delete",
+      cancelLabel: "Cancel",
+    });
+    if (!shouldDelete) return;
+
+    try {
+      const res = await fetch(`${API}/${encodeURIComponent(originalCoID)}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        notify.error(data.message || "Not deleted");
+        return;
+      }
+      // the common message of a delete (hooks/deleteMessage.ts, the same on every screen)
+      notify.success(deleteSuccessMessage("Company"));
+      handleClear();
+      document.getElementById("txtCoID")?.focus();
+    } catch {
+      notify.error("Not deleted");
+    }
+  };
+
+  // ============================================================
+  // KEYS: the keys of the Payment screen - Ctrl+S Save / Modify, Ctrl+F Find, Ctrl+D Delete
+  // ============================================================
+
+  const actionsRef = useRef({
+    save: () => { },
+    modify: () => { },
+    del: () => { },
+    search: () => { },
+  });
+
+  useEffect(() => {
+    actionsRef.current = {
+      save: () => {
+        if (!originalCoID && !saving) handleSave();
+      },
+      modify: () => {
+        if (originalCoID && !saving) handleSave();
+      },
+      del: () => handleDelete(),
+      search: () => handleSearch(),
+    };
+  });
+
+  // Ctrl+S -> Save (a new company) or Modify (a saved one) - only one of the two runs -, Ctrl+F -> Find, Ctrl+D -> Delete
+  useCtrlShortcuts({
+    s: () => {
+      actionsRef.current.save();
+      actionsRef.current.modify();
+    },
+    f: () => actionsRef.current.search(),
+    d: () => actionsRef.current.del(),
+  });
+
+  // ============================================================
+  // RENDER
+  // ============================================================
+
+  return (
+    <div className="flex min-h-screen w-full items-center justify-center bg-white">
+      {dialog}
+      {messageDialog}
+      <div className="w-[870px] overflow-hidden border border-slate-400 bg-white shadow-sm">
+        <Header Name="Company" />
+
+        <div className="m-[12px] p-[12px]">
+          <div className="mb-[8px] grid grid-cols-[195px_1fr] items-center">
+            <label
+              htmlFor="txtCoID"
+              className="pr-3 text-right text-[14px] text-gray-600"
+            >
+              Company ID :
+            </label>
+
+            <input
+              id="txtCoID"
+              type="text"
+              maxLength={3}
+              autoFocus
+              value={txtCoID}
+              onChange={(e) => setCoID(e.target.value)}
+              onBlur={handleCoIDBlur}
+              onKeyDown={handleEnter}
+              autoComplete="off"
+              className="w-[10%] input-style"
+            />
+          </div>
+
+          <div className="mb-[8px] grid grid-cols-[195px_1fr] items-center">
+            <label
+              htmlFor="txtCoName"
+              className="pr-3 text-right text-[14px] text-gray-600"
+            >
+              Company Name :
+            </label>
+
+            <input
+              id="txtCoName"
+              type="text"
+              maxLength={100}
+              value={txtCoName}
+              onChange={(e) => setCoName(e.target.value)}
+              onKeyDown={handleEnter}
+              autoComplete="off"
+              className={inputClass}
+            />
+          </div>
+
+          <div className="mb-[8px] grid grid-cols-[195px_1fr] items-center">
+            <label
+              htmlFor="txtCoName_AR"
+              className="pr-3 text-right text-[14px] text-gray-600"
+            >
+              Company Name (AR) :
+            </label>
+
+            <input
+              id="txtCoName_AR"
+              type="text"
+              dir="rtl"
+              maxLength={100}
+              value={txtCoName_AR}
+              onChange={(e) => setCoName_AR(e.target.value)}
+              onKeyDown={handleEnter}
+              autoComplete="off"
+              className={inputClass}
+            />
+          </div>
+
+          <div className="mb-[8px] grid grid-cols-[195px_1fr] items-center">
+            <label
+              htmlFor="txtCoName_Short"
+              className="pr-3 text-right text-[14px] text-gray-600"
+            >
+              Short Company Name :
+            </label>
+
+            <input
+              id="txtCoName_Short"
+              type="text"
+              maxLength={30}
+              value={txtCoName_Short}
+              onChange={(e) => setCoName_Short(e.target.value)}
+              onKeyDown={handleEnter}
+              autoComplete="off"
+              className={smallInputClass}
+            />
+          </div>
+
+          <div className="mb-[8px] grid grid-cols-[195px_1fr] items-center">
+            <label
+              htmlFor="txtCoName_QR"
+              className="pr-3 text-right text-[14px] text-gray-600"
+            >
+              Company Name (QR) :
+            </label>
+
+            <input
+              id="txtCoName_QR"
+              type="text"
+              maxLength={30}
+              value={txtCoName_QR}
+              onChange={(e) => setCoName_QR(e.target.value)}
+              onKeyDown={handleEnter}
+              autoComplete="off"
+              className={smallInputClass}
+            />
+          </div>
+
+          <div className="mb-[8px] grid grid-cols-[195px_1fr] items-center">
+            <label
+              htmlFor="txtCoVATNo"
+              className="pr-3 text-right text-[14px] text-gray-600"
+            >
+              VAT No. :
+            </label>
+
+            <input
+              id="txtCoVATNo"
+              type="text"
+              maxLength={15}
+              value={txtCoVATNo}
+              onChange={(e) => setCoVATNo(e.target.value)}
+              onKeyDown={handleEnter}
+              autoComplete="off"
+              className={smallInputClass}
+            />
+          </div>
+
+          <div className="mb-[8px] grid grid-cols-[195px_1fr] items-center">
+            <label
+              htmlFor="txtCoVATNo_AR"
+              className="pr-3 text-right text-[14px] text-gray-600"
+            >
+              VAT No. (AR) :
+            </label>
+
+            <input
+              id="txtCoVATNo_AR"
+              type="text"
+              maxLength={15}
+              value={txtCoVATNo_AR}
+              onChange={(e) => setCoVATNo_AR(e.target.value)}
+              onKeyDown={handleEnter}
+              autoComplete="off"
+              className={`${smallInputClass} text-right`}
+            />
+          </div>
+
+          <div className="mb-[8px] grid grid-cols-[195px_1fr] items-center">
+            <label
+              htmlFor="lkpBG2ARAP"
+              className="pr-3 text-right text-[14px] text-gray-600"
+            >
+              BG2 AR/AP :
+            </label>
+
+            <Select<Option, false>
+              inputId="lkpBG2ARAP"
+              instanceId="lkpBG2ARAP"
+              options={bg2ARAPOptions}
+              value={lkpBG2ARAP}
+              onChange={(option: SingleValue<Option>) => setBG2ARAP(option)}
+              onKeyDown={handleSelectEnter("lkpBG2ARAP")}
+              onMenuOpen={() => (menuOpenRef.current = true)}
+              onMenuClose={() => (menuOpenRef.current = false)}
+              styles={selectStyles1}
+              components={selectComponents}
+              isClearable={false}
+              isSearchable={false}
+              placeholder=""
+              menuPosition="fixed"
+            />
+          </div>
+
+          <div className="mb-[8px] grid grid-cols-[195px_1fr] items-center">
+            <label
+              htmlFor="lkpYearClosingMethod"
+              className="pr-3 text-right text-[14px] text-gray-600"
+            >
+              Year Closing Method :
+            </label>
+
+            <Select<Option, false>
+              inputId="lkpYearClosingMethod"
+              instanceId="lkpYearClosingMethod"
+              options={yearClosingMethodOptions}
+              value={lkpYearClosingMethod}
+              onChange={(option: SingleValue<Option>) =>
+                setYearClosingMethod(option)
+              }
+              onKeyDown={handleSelectEnter("lkpYearClosingMethod")}
+              onMenuOpen={() => (menuOpenRef.current = true)}
+              onMenuClose={() => (menuOpenRef.current = false)}
+              styles={selectStyles1}
+              components={selectComponents}
+              isClearable={false}
+              isSearchable={false}
+              placeholder=""
+              menuPosition="fixed"
+            />
+          </div>
+
+          <TransactionActions
+            className="mt-[14px] flex justify-center gap-3"
+            actions={[
+              {
+                id: "btnSave",
+                // always "Save": there is no "Modify" wording on this screen (a saved company is updated by the same button)
+                label: "Save",
+                underlineIndex: 0,
+                onClick: handleSave,
+                disabled: saving,
+              },
+              { id: "btnSearch", label: "Find", underlineIndex: 0, onClick: handleSearch },
+              { id: "btnDelete", label: "Delete", underlineIndex: 0, onClick: handleDelete },
+              { id: "btnClear", label: "Clear", onClick: handleClear },
+            ]}
+          />
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default CompanyPage;
