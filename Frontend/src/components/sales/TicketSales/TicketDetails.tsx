@@ -22,9 +22,13 @@ import {
   getTicketSalesServiceTypes,
   getTicketSalesStaffs,
   getTicketSalesSuppliers,
-  deleteTicketAttachLine,
+  deleteTicketCustomerAttachLine,
+  saveTicketCustomerAttach,
+  deleteTicketSupplierAttachLine,
+  saveTicketSupplierAttach,
+  getTicketSupplierAttachFile,
   deleteTicketCnjRow,
-  getTicketAttachFile,
+  getTicketCustomerAttachFile,
   getTicketSales,
   getTicketSalesSlNos,
   getTicketSalesTktTypes,
@@ -41,15 +45,24 @@ import {
 import CnjModal, { isEmptyCnjRow, type CnjRow } from "./CnjModal";
 import { cnjCarrierIssue, formatAirportCode, formatCarrierCodes, formatRoute, ROUTE_MAX_LENGTH, validateTicketHeader, MOBILE_MAX, MOBILE_CHARS, EMAIL_MAX } from "./ticketSalesValidation";
 import { tryGetServerDate } from "../../../utils/serverDate";
-import { base64ToBlob } from "../../../utils/fileUpload";
+import CustomerAttachModal from "./CustomerAttachModal";
+import SupplierAttachModal from "./SupplierAttachModal";
 import {
-  applyPopupPayload,
   attachPayload,
   entriesAfterSave,
   entriesFromLoaded,
-  popupAttachments,
-  type AttachEntry,
-} from "./ticketAttach";
+  entriesFromPopup,
+  type CustomerAttachEntry,
+  type PopupLine,
+} from "./customerAttach";
+import {
+  attachPayload as supplierAttachPayload,
+  entriesAfterSave as supplierEntriesAfterSave,
+  entriesFromLoaded as supplierEntriesFromLoaded,
+  entriesFromPopup as supplierEntriesFromPopup,
+  type SupplierAttachEntry,
+  type PopupLine as SupplierPopupLine,
+} from "./supplierAttach";
 import { useConfirmModal } from "../../../hooks/useConfirmModal";
 import { useEnterAsTab } from "../../../hooks/useEnterAsTab";
 
@@ -2089,63 +2102,180 @@ console.log(onClose);
   /* Save a new ticket: the form (header) + the customer grid lines + the
      detail fields go to the server, which inserts tblticketsales and
      tblticketsalesb in one transaction. */
-  /* Customer Attach (the popup of the Cust. Attach button): the files are kept here and sent WITH the ticket (attachRows) when
-     it is saved / modified; they are loaded with the ticket. null = the popup was not used: nothing is sent. */
-  const [attachEntries, setAttachEntries] = useState<AttachEntry[]>([]);
-  const [attachTouched, setAttachTouched] = useState(false);
+  /* Customer Attach (the popup of the Cust. Attach button): the files of the ticket (MANY files, each with its Note) are kept here and sent
+     WITH the ticket (customerAttachRows) when it is saved / modified; they are loaded with the ticket. */
+  const [customerAttach, setCustomerAttach] = useState<CustomerAttachEntry[]>([]);
+  const [customerAttachTouched, setCustomerAttachTouched] = useState(false);
+  const [attachOpen, setAttachOpen] = useState(false);
+  const [attachCustomerName, setAttachCustomerName] = useState(""); // the customer of the first customer line (the heading of the popup)
 
   // the old ValidateMe("A"): the Ticket Type and the Ticket No. are needed before the popup opens
-  const canOpenAttach = () => {
+  const openAttach = () => {
     if (!form.lkpTktType) {
       notify.error("Please select a 'Ticket Type'");
       document.getElementById("lkpTktType")?.focus();
-      return false;
+      return;
     }
     if (form.txtTktSLNo.trim() === "") {
       notify.error("Please input 'Ticket No.'");
       document.getElementById("txtTktSLNo")?.focus();
-      return false;
+      return;
     }
-    return true;
+    setAttachOpen(true);
   };
 
-  const handleAttachSave = (rows: Parameters<typeof applyPopupPayload>[1]) => {
-    setAttachEntries((prev) => applyPopupPayload(prev, rows));
-    setAttachTouched(true);
-  };
+  // Save of the popup (saved = the Save button). A ticket that is saved already: the lines go to the database HERE, at once. A new
+  // ticket has no row to attach to yet: the lines are kept and saved with the ticket. Closing the popup (Esc / X) only keeps the lines.
+  // false (an error was shown) keeps the popup open.
+  const handleAttachSave = async (lines: PopupLine[], saved: boolean): Promise<boolean> => {
+    const next = entriesFromPopup(customerAttach, lines);
+    setCustomerAttach(next);
+    setCustomerAttachTouched(true);
+    if (!saved) return true;
 
-  // Yes of "Do you want to delete Line n?": a saved file is deleted from the database at once; a file that is only in the page
-  // is just dropped. An error (thrown) keeps the line in the popup.
-  const removeAttachLine = async (line: { fSlNo: number } | null) => {
-    if (!line) return;
-    const entry = attachEntries.find((e) => e.txtAttachSlNo === line.fSlNo);
-    if (entry?.fromDb) {
-      await deleteTicketAttachLine({
+    if (!isModify) {
+      notify.info("The files are kept and are saved with the ticket");
+      return true;
+    }
+
+    const rows = attachPayload(next);
+    if (rows.length === 0) return true; // nothing changed
+    try {
+      await saveTicketCustomerAttach({
         PstrCoID,
         PstrYear,
         lkpBranch: form.lkpBranch ?? "",
         lkpTktType: form.lkpTktType ?? "",
         txtTktSLNo: form.txtTktSLNo.trim(),
-        txtAttachSlNo: line.fSlNo,
+        customerAttachRows: rows,
         dtpServerDate: (await tryGetServerDate()) || null,
       });
-      notify.success(deleteSuccessMessage("Ticket Sales - Customer Attach")); // the common message of a delete, as the Stock Transfer line
+      setCustomerAttach(entriesAfterSave(next)); // saved lines now
+      setCustomerAttachTouched(false);
+      notify.success("Ticket Sales - Customer Attach saved successfully");
+      return true;
+    } catch (err) {
+      notify.error(err instanceof Error ? err.message : "The files could not be saved");
+      return false;
     }
-    setAttachEntries((prev) => prev.filter((e) => e.txtAttachSlNo !== line.fSlNo));
   };
 
-  // View: a file just attached is in the page; a saved file is read from the server
-  const loadAttachFile = async (txtAttachSlNo: number): Promise<Blob> => {
-    const entry = attachEntries.find((e) => e.txtAttachSlNo === txtAttachSlNo);
-    if (entry && !entry.fromDb && entry.imgDox) return base64ToBlob(entry.imgDox, entry.txtDoxName ?? "");
-    return getTicketAttachFile({
+  // Yes of "Do you want to delete Line n?": a saved line is deleted from the database at once; a line that is only in the page is
+  // just dropped. An error (thrown) keeps the line in the popup.
+  const removeCustomerAttachLine = async (txtAttachSlNo: number) => {
+    const entry = customerAttach.find((e) => e.txtAttachSlNo === txtAttachSlNo);
+    if (entry?.fromDb) {
+      await deleteTicketCustomerAttachLine({
+        PstrCoID,
+        PstrYear,
+        lkpBranch: form.lkpBranch ?? "",
+        lkpTktType: form.lkpTktType ?? "",
+        txtTktSLNo: form.txtTktSLNo.trim(),
+        txtAttachSlNo,
+        dtpServerDate: (await tryGetServerDate()) || null,
+      });
+      notify.success(deleteSuccessMessage("Ticket Sales - Customer Attach")); // the common message of a delete
+    }
+    setCustomerAttach((previous) => previous.filter((e) => e.txtAttachSlNo !== txtAttachSlNo));
+  };
+
+  // View of a saved line: read from the server
+  const loadCustomerAttachFile = (txtAttachSlNo: number) =>
+    getTicketCustomerAttachFile({
       PstrCoID,
+      PstrYear,
       lkpBranch: form.lkpBranch ?? "",
       lkpTktType: form.lkpTktType ?? "",
       txtTktSLNo: form.txtTktSLNo.trim(),
       txtAttachSlNo,
     });
+
+  /* Supplier Attach (the popup of the Supp. Attach button): the files of the ticket (MANY files, each with its Note) are kept here and sent
+     WITH the ticket (supplierAttachRows) when it is saved / modified; they are loaded with the ticket. */
+  const [supplierAttach, setSupplierAttach] = useState<SupplierAttachEntry[]>([]);
+  const [supplierAttachTouched, setSupplierAttachTouched] = useState(false);
+  const [supplierAttachOpen, setSupplierAttachOpen] = useState(false);
+
+  // the old ValidateMe("A"): the Ticket Type and the Ticket No. are needed before the popup opens
+  const openSupplierAttach = () => {
+    if (!form.lkpTktType) {
+      notify.error("Please select a 'Ticket Type'");
+      document.getElementById("lkpTktType")?.focus();
+      return;
+    }
+    if (form.txtTktSLNo.trim() === "") {
+      notify.error("Please input 'Ticket No.'");
+      document.getElementById("txtTktSLNo")?.focus();
+      return;
+    }
+    setSupplierAttachOpen(true);
   };
+
+  // Save of the popup (saved = the Save button). A ticket that is saved already: the lines go to the database HERE, at once. A new
+  // ticket has no row to attach to yet: the lines are kept and saved with the ticket. Closing the popup (Esc / X) only keeps the lines.
+  // false (an error was shown) keeps the popup open.
+  const handleSupplierAttachSave = async (lines: SupplierPopupLine[], saved: boolean): Promise<boolean> => {
+    const next = supplierEntriesFromPopup(supplierAttach, lines);
+    setSupplierAttach(next);
+    setSupplierAttachTouched(true);
+    if (!saved) return true;
+
+    if (!isModify) {
+      notify.info("The files are kept and are saved with the ticket");
+      return true;
+    }
+
+    const rows = supplierAttachPayload(next);
+    if (rows.length === 0) return true; // nothing changed
+    try {
+      await saveTicketSupplierAttach({
+        PstrCoID,
+        PstrYear,
+        lkpBranch: form.lkpBranch ?? "",
+        lkpTktType: form.lkpTktType ?? "",
+        txtTktSLNo: form.txtTktSLNo.trim(),
+        supplierAttachRows: rows,
+        dtpServerDate: (await tryGetServerDate()) || null,
+      });
+      setSupplierAttach(supplierEntriesAfterSave(next)); // saved lines now
+      setSupplierAttachTouched(false);
+      notify.success("Ticket Sales - Supplier Attach saved successfully");
+      return true;
+    } catch (err) {
+      notify.error(err instanceof Error ? err.message : "The files could not be saved");
+      return false;
+    }
+  };
+
+  // Yes of "Do you want to delete Line n?": a saved line is deleted from the database at once; a line that is only in the page is
+  // just dropped. An error (thrown) keeps the line in the popup.
+  const removeSupplierAttachLine = async (txtAttachSlNo: number) => {
+    const entry = supplierAttach.find((e) => e.txtAttachSlNo === txtAttachSlNo);
+    if (entry?.fromDb) {
+      await deleteTicketSupplierAttachLine({
+        PstrCoID,
+        PstrYear,
+        lkpBranch: form.lkpBranch ?? "",
+        lkpTktType: form.lkpTktType ?? "",
+        txtTktSLNo: form.txtTktSLNo.trim(),
+        txtAttachSlNo,
+        dtpServerDate: (await tryGetServerDate()) || null,
+      });
+      notify.success(deleteSuccessMessage("Ticket Sales - Supplier Attach")); // the common message of a delete
+    }
+    setSupplierAttach((previous) => previous.filter((e) => e.txtAttachSlNo !== txtAttachSlNo));
+  };
+
+  // View of a saved line: read from the server
+  const loadSupplierAttachFile = (txtAttachSlNo: number) =>
+    getTicketSupplierAttachFile({
+      PstrCoID,
+      PstrYear,
+      lkpBranch: form.lkpBranch ?? "",
+      lkpTktType: form.lkpTktType ?? "",
+      txtTktSLNo: form.txtTktSLNo.trim(),
+      txtAttachSlNo,
+    });
 
   const handleSave = async (
     lines: TicketLinePayload[],
@@ -2221,8 +2351,10 @@ console.log(onClose);
               .filter((row) => !isEmptyCnjRow(row))
               .map((row) => ({ ...row }))
           : [],
-        // the files of the Customer Attach popup (only when the popup was used)
-        ...(attachTouched ? { attachRows: attachPayload(attachEntries) } : {}),
+        // the files of the Customer Attach popup (only when the popup was used: the lines that were added / changed)
+        ...(customerAttachTouched ? { customerAttachRows: attachPayload(customerAttach) } : {}),
+        // the files of the Supplier Attach popup (the same)
+        ...(supplierAttachTouched ? { supplierAttachRows: supplierAttachPayload(supplierAttach) } : {}),
         ...detail,
       });
       notify.success(result.message || (isModify ? "Modified successfully" : "Saved successfully"));
@@ -2231,8 +2363,10 @@ console.log(onClose);
       if (isModify) clearAfterModify();
       else {
         setSavedKey(ticketKey);
-        setAttachEntries((prev) => entriesAfterSave(prev)); // the files are saved with the ticket now
-        setAttachTouched(false);
+        setCustomerAttach((prev) => entriesAfterSave(prev)); // the files are saved with the ticket now
+        setCustomerAttachTouched(false);
+        setSupplierAttach((prev) => supplierEntriesAfterSave(prev));
+        setSupplierAttachTouched(false);
       }
     } catch (err) {
       notify.error(
@@ -2275,8 +2409,10 @@ console.log(onClose);
       setError("");
       setForm((prev) => ({ ...prev, ...formFromTicket(ticket, tktName) }));
       setLoaded({ version: Date.now(), ticket });
-      setAttachEntries(entriesFromLoaded(ticket.attachments));
-      setAttachTouched(false);
+      setCustomerAttach(entriesFromLoaded(ticket.customerAttachments));
+      setCustomerAttachTouched(false);
+      setSupplierAttach(supplierEntriesFromLoaded(ticket.supplierAttachments));
+      setSupplierAttachTouched(false);
       setCnjRows(
         (ticket.cnjRows ?? []).map((row) => ({
           txtCnjTktSlNo: row.txtCnjTktSlNo,
@@ -2372,8 +2508,12 @@ console.log(onClose);
     });
     setSavedKey("");
     setLoaded(undefined);
-    setAttachEntries([]);
-    setAttachTouched(false);
+    setCustomerAttach([]);
+    setCustomerAttachTouched(false);
+    setAttachOpen(false);
+    setSupplierAttach([]);
+    setSupplierAttachTouched(false);
+    setSupplierAttachOpen(false);
     setCnjRows([]);
     setCnjOpen(false);
     lastAutoKey.current = "";
@@ -2396,8 +2536,12 @@ console.log(onClose);
     });
     setSavedKey("");
     setLoaded(undefined);
-    setAttachEntries([]);
-    setAttachTouched(false);
+    setCustomerAttach([]);
+    setCustomerAttachTouched(false);
+    setAttachOpen(false);
+    setSupplierAttach([]);
+    setSupplierAttachTouched(false);
+    setSupplierAttachOpen(false);
     setCnjRows([]);
     setCnjOpen(false);
     lastAutoKey.current = ""; // so leaving the Sl. No. box loads the ticket
@@ -2553,14 +2697,14 @@ console.log(onClose);
             cnjEnabled={form.lkpCNJ === "Yes"}
             clearVersion={clearVersion}
             loaded={loaded}
-            attachments={popupAttachments(attachEntries)}
-            canOpenAttach={canOpenAttach}
-            onAttachSave={handleAttachSave}
-            loadAttachFile={loadAttachFile}
-            onAttachRemove={removeAttachLine}
-            onAction={(name) => {
+            onAction={(name, extra) => {
               if (name === "search") handleSearch();
               if (name === "cnj") openCnj();
+              if (name === "supplierAttach") openSupplierAttach();
+              if (name === "customerAttach") {
+                setAttachCustomerName(extra?.txtCustomerName ?? "");
+                openAttach();
+              }
               if (name === "fix") handleFix();
               if (name === "cancel") clearScreen(); // the header too, so the Ticket Type / No. are open for another ticket
             }}
@@ -2584,6 +2728,23 @@ console.log(onClose);
         {dialog}
         {messageDialog}
         <CnjModal open={cnjOpen} rows={cnjRows} mainTicketNo={form.txtTktSLNo} onChange={setCnjRows} onClose={closeCnj} onRemoveRow={removeCnjRow} />
+        <SupplierAttachModal
+          open={supplierAttachOpen}
+          entries={supplierAttach}
+          onSave={handleSupplierAttachSave}
+          onRemoveLine={removeSupplierAttachLine}
+          loadFile={loadSupplierAttachFile}
+          onClose={() => setSupplierAttachOpen(false)}
+        />
+        <CustomerAttachModal
+          open={attachOpen}
+          subTitle={`${attachCustomerName ? `${attachCustomerName} - ` : ""}${[form.lkpTktType ?? "", form.txtTktSLNo.trim()].filter(Boolean).join(" ")}`}
+          entries={customerAttach}
+          onSave={handleAttachSave}
+          onRemoveLine={removeCustomerAttachLine}
+          loadFile={loadCustomerAttachFile}
+          onClose={() => setAttachOpen(false)}
+        />
       </div>
     </div>
   );

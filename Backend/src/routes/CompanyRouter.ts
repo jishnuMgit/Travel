@@ -1,8 +1,19 @@
-import { Router } from "express";
-import { getCompanies } from "../controllers/CompanyController";
+import express from "express";
+import {
+  getCompanies,
+  getCompany,
+  saveCompany,
+  deleteCompany,  
+  getYearClosingMethods,
+} from "../controllers/CompanyController";
 
-const companyRouter = Router();
 
-companyRouter.get("/", getCompanies);
+const router = express.Router();
 
-export default companyRouter;
+router.get("/", getCompanies);
+router.get("/year-closing-methods", getYearClosingMethods); // before "/:id"
+router.get("/:id", getCompany);
+router.post("/", saveCompany);
+router.delete("/:id", deleteCompany);
+
+export default router;

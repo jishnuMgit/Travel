@@ -16,8 +16,12 @@ import {
   getTicketSalesServiceTypes,
   getTicketSalesSlNos,
   getTicketSalesStaffs,
-  getTicketSalesAttachFile,
-  deleteTicketSalesAttachLine,
+  getTicketSalesCustomerAttachFile,
+  saveTicketSalesCustomerAttach,
+  deleteTicketSalesCustomerAttachLine,
+  getTicketSalesSupplierAttachFile,
+  saveTicketSalesSupplierAttach,
+  deleteTicketSalesSupplierAttachLine,
   deleteTicketSalesCnjRow,
   getTicketSalesSuppliers,
   getTicketSalesTktTypes,
@@ -68,15 +72,37 @@ TicketSalesRouter.get(
 );
 // One file attached to a ticket (the Customer Attach popup): view / download.
 TicketSalesRouter.get(
-  "/attach-file/:PstrCoID/:lkpBranch/:lkpTktType/:txtTktSLNo/:txtAttachSlNo",
+  "/customer-attach/:PstrCoID/:PstrYear/:lkpBranch/:lkpTktType/:txtTktSLNo/:txtAttachSlNo",
   requireAuthentication,
-  getTicketSalesAttachFile,
+  getTicketSalesCustomerAttachFile,
+);
+// The Save of the Customer Attach popup of a saved ticket: the lines go to the database at once.
+TicketSalesRouter.post(
+  "/customer-attach/:PstrCoID/:PstrYear/:lkpBranch/:lkpTktType/:txtTktSLNo",
+  requireAuthentication,
+  saveTicketSalesCustomerAttach,
 );
 // Delete one line of the Customer Attach popup (the x of the popup).
 TicketSalesRouter.delete(
-  "/attach/:PstrCoID/:lkpBranch/:lkpTktType/:txtTktSLNo/:txtAttachSlNo",
+  "/customer-attach/:PstrCoID/:PstrYear/:lkpBranch/:lkpTktType/:txtTktSLNo/:txtAttachSlNo",
   requireAuthentication,
-  deleteTicketSalesAttachLine,
+  deleteTicketSalesCustomerAttachLine,
+);
+// The Supplier Attach popup: the same three routes (view one file, save the lines at once, delete one line).
+TicketSalesRouter.get(
+  "/supplier-attach/:PstrCoID/:PstrYear/:lkpBranch/:lkpTktType/:txtTktSLNo/:txtAttachSlNo",
+  requireAuthentication,
+  getTicketSalesSupplierAttachFile,
+);
+TicketSalesRouter.post(
+  "/supplier-attach/:PstrCoID/:PstrYear/:lkpBranch/:lkpTktType/:txtTktSLNo",
+  requireAuthentication,
+  saveTicketSalesSupplierAttach,
+);
+TicketSalesRouter.delete(
+  "/supplier-attach/:PstrCoID/:PstrYear/:lkpBranch/:lkpTktType/:txtTktSLNo/:txtAttachSlNo",
+  requireAuthentication,
+  deleteTicketSalesSupplierAttachLine,
 );
 // Delete one line of the Sales Conjunction popup (the x of the popup).
 TicketSalesRouter.delete(

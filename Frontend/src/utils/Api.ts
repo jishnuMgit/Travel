@@ -232,24 +232,39 @@ export type TicketDetailPayload = {
   txtNote: string;
 };
 
-/* A file of the Customer Attach popup of a ticket (saved with the ticket). The keys are the element ids of the popup. */
-export type TicketAttachRowPayload = {
-  txtAttachSlNo: number; // the line
-  txtOriginalSlNo?: number; // the line it was (modified / deleted lines)
-  txtNote: string | null;
-  txtDoxName: string | null; // File Name
-  txtDoxType: string | null; // the extension of the file
-  imgDox: string | null; // the file as base64; null = the file stays as it is saved
-  txtRowState: "added" | "modified" | "deleted";
+/* A line of the Customer Attach popup of a ticket (MANY files for each ticket, saved with the ticket). The keys are the element ids of
+   the popup: state name = element id = payload key = response key. */
+export type TicketCustomerAttachRowPayload = {
+  txtAttachSlNo: number; // the line (0 = a new line: the server gives the next free one)
+  txtFileName: string; // File Name
+  imgFile: string | null; // the file as base64; null = the saved file stays as it is
+  txtNote: string | null; // Note
+  txtRowState: "added" | "modified";
 };
 
 /* A file of the ticket as the load gives it (no content: View reads it). */
-export type TicketAttachment = {
+export type TicketCustomerAttach = {
   txtAttachSlNo: number;
+  txtFileName: string;
   txtNote: string | null;
-  txtDoxName: string | null;
-  txtDoxType: string | null;
-  txtMimeType: string;
+};
+
+/* A line of the Supplier Attach popup of a ticket (MANY files for each ticket, each with its Inv. Type and Note, saved with the ticket). */
+export type TicketSupplierAttachRowPayload = {
+  txtAttachSlNo: number; // the line (0 = a new line: the server gives the next free one)
+  txtFileName: string; // File Name
+  imgFile: string | null; // the file as base64; null = the saved file stays as it is
+  txtInvType: string | null; // Inv. Type
+  txtNote: string | null; // Note
+  txtRowState: "added" | "modified";
+};
+
+/* A supplier file of the ticket as the load gives it (no content: View reads it). */
+export type TicketSupplierAttach = {
+  txtAttachSlNo: number;
+  txtFileName: string;
+  txtInvType: string | null;
+  txtNote: string | null;
 };
 
 export type SaveTicketPayload = TicketDetailPayload & {
@@ -258,8 +273,10 @@ export type SaveTicketPayload = TicketDetailPayload & {
   PstrUserID: string; // the logged-in user, stored by the login
   dtpServerDate?: string; // the server date the page got from /datetime/server-date: the time written on the rows (checked by the backend)
   lines: TicketLinePayload[];
-  /** the files of the Customer Attach popup that were added / changed / removed (left out when the popup was not used) */
-  attachRows?: TicketAttachRowPayload[];
+  /** the lines of the Customer Attach popup that were added / changed (left out when the popup was not used) */
+  customerAttachRows?: TicketCustomerAttachRowPayload[];
+  /** the lines of the Supplier Attach popup that were added / changed (left out when the popup was not used) */
+  supplierAttachRows?: TicketSupplierAttachRowPayload[];
   [elementId: string]: unknown;
 };
 
@@ -389,7 +406,9 @@ export type LoadedTicket = {
   // the Sales Conjunction popup (CNJ. = Yes): the conjunction ticket of the ticket, one row at most
   cnjRows: { txtCnjTktSlNo: string; txtCnjRoute: string; txtCnjCarrier: string; txtCnjClass: string }[];
   // the files of the Customer Attach popup
-  attachments: TicketAttachment[];
+  customerAttachments: TicketCustomerAttach[];
+  // the files of the Supplier Attach popup
+  supplierAttachments: TicketSupplierAttach[];
 };
 
 export const getTicketSales = (p: {
@@ -491,6 +510,10 @@ export type CustomerRecord = {
   fisservicechargepolicy?: boolean; // the customer has a service charge policy
   fkbaccountid?: string | null; // the KB account of the customer (tblaccountcs.fkbaccountid): the KB. Account of the ticket
   fkbaccountname?: string | null; // its name (tblaccount)
+  frefno1?: boolean; // the References of the customer (Customer screen: tblaccountcs.frefno1 - frefno4): ticked = the Ref. box of a ticket of this customer must be filled
+  frefno2?: boolean;
+  frefno3?: boolean;
+  frefno4?: boolean;
 };
 
 export type ServiceChargePolicyRecord = {
@@ -672,15 +695,16 @@ export const deleteAirline = (PstrCoID : string, StrAirlineNo: string,PstrYear: 
 
 
 /* One file of the Customer Attach popup of a saved ticket (to view it). */
-export const getTicketAttachFile = async (p: {
+export const getTicketCustomerAttachFile = async (p: {
   PstrCoID: string;
+  PstrYear: string;
   lkpBranch: string;
   lkpTktType: string;
   txtTktSLNo: string;
   txtAttachSlNo: number;
 }): Promise<Blob> => {
   const response = await fetch(
-    `${API_BASE_URL}/ticket-sales/attach-file/${encode(p.PstrCoID)}/${encode(p.lkpBranch)}/${encode(p.lkpTktType)}/${encode(p.txtTktSLNo)}/${p.txtAttachSlNo}`,
+    `${API_BASE_URL}/ticket-sales/customer-attach/${encode(p.PstrCoID)}/${encode(p.PstrYear)}/${encode(p.lkpBranch)}/${encode(p.lkpTktType)}/${encode(p.txtTktSLNo)}/${p.txtAttachSlNo}`,
     { credentials: "include", cache: "no-store" },
   );
   if (!response.ok) {
@@ -690,8 +714,27 @@ export const getTicketAttachFile = async (p: {
   return response.blob();
 };
 
+/* The Save of the Customer Attach popup of a ticket that is already saved: the lines (added / changed) go to the database at once. */
+export const saveTicketCustomerAttach = (p: {
+  PstrCoID: string;
+  PstrYear: string;
+  lkpBranch: string;
+  lkpTktType: string;
+  txtTktSLNo: string;
+  customerAttachRows: TicketCustomerAttachRowPayload[];
+  dtpServerDate?: string | null; // the server date the page got (the time of the rows and of the user audit)
+}) =>
+  request<{ success: boolean; message: string }>(
+    `/ticket-sales/customer-attach/${encode(p.PstrCoID)}/${encode(p.PstrYear)}/${encode(p.lkpBranch)}/${encode(p.lkpTktType)}/${encode(p.txtTktSLNo)}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ customerAttachRows: p.customerAttachRows, dtpServerDate: p.dtpServerDate ?? undefined }),
+    },
+  );
+
 /* Delete ONE line of the Customer Attach popup of a saved ticket at once (the x of the popup). */
-export const deleteTicketAttachLine = (p: {
+export const deleteTicketCustomerAttachLine = (p: {
   PstrCoID: string;
   PstrYear: string;
   lkpBranch: string;
@@ -701,7 +744,61 @@ export const deleteTicketAttachLine = (p: {
   dtpServerDate?: string | null; // the server date the page got (the time of the user audit)
 }) =>
   request<{ success: boolean; message: string }>(
-    `/ticket-sales/attach/${encode(p.PstrCoID)}/${encode(p.lkpBranch)}/${encode(p.lkpTktType)}/${encode(p.txtTktSLNo)}/${p.txtAttachSlNo}?PstrYear=${encode(p.PstrYear)}${p.dtpServerDate ? `&dtpServerDate=${encode(p.dtpServerDate)}` : ""}`,
+    `/ticket-sales/customer-attach/${encode(p.PstrCoID)}/${encode(p.PstrYear)}/${encode(p.lkpBranch)}/${encode(p.lkpTktType)}/${encode(p.txtTktSLNo)}/${p.txtAttachSlNo}${p.dtpServerDate ? `?dtpServerDate=${encode(p.dtpServerDate)}` : ""}`,
+    { method: "DELETE" },
+  );
+
+/* One file of the Supplier Attach popup of a saved ticket (to view it). */
+export const getTicketSupplierAttachFile = async (p: {
+  PstrCoID: string;
+  PstrYear: string;
+  lkpBranch: string;
+  lkpTktType: string;
+  txtTktSLNo: string;
+  txtAttachSlNo: number;
+}): Promise<Blob> => {
+  const response = await fetch(
+    `${API_BASE_URL}/ticket-sales/supplier-attach/${encode(p.PstrCoID)}/${encode(p.PstrYear)}/${encode(p.lkpBranch)}/${encode(p.lkpTktType)}/${encode(p.txtTktSLNo)}/${p.txtAttachSlNo}`,
+    { credentials: "include", cache: "no-store" },
+  );
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new Error(body?.message || `Request failed (${response.status})`);
+  }
+  return response.blob();
+};
+
+/* The Save of the Supplier Attach popup of a ticket that is already saved: the lines (added / changed) go to the database at once. */
+export const saveTicketSupplierAttach = (p: {
+  PstrCoID: string;
+  PstrYear: string;
+  lkpBranch: string;
+  lkpTktType: string;
+  txtTktSLNo: string;
+  supplierAttachRows: TicketSupplierAttachRowPayload[];
+  dtpServerDate?: string | null; // the server date the page got (the time of the rows and of the user audit)
+}) =>
+  request<{ success: boolean; message: string }>(
+    `/ticket-sales/supplier-attach/${encode(p.PstrCoID)}/${encode(p.PstrYear)}/${encode(p.lkpBranch)}/${encode(p.lkpTktType)}/${encode(p.txtTktSLNo)}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ supplierAttachRows: p.supplierAttachRows, dtpServerDate: p.dtpServerDate ?? undefined }),
+    },
+  );
+
+/* Delete ONE line of the Supplier Attach popup of a saved ticket at once (the x of the popup). */
+export const deleteTicketSupplierAttachLine = (p: {
+  PstrCoID: string;
+  PstrYear: string;
+  lkpBranch: string;
+  lkpTktType: string;
+  txtTktSLNo: string;
+  txtAttachSlNo: number;
+  dtpServerDate?: string | null; // the server date the page got (the time of the user audit)
+}) =>
+  request<{ success: boolean; message: string }>(
+    `/ticket-sales/supplier-attach/${encode(p.PstrCoID)}/${encode(p.PstrYear)}/${encode(p.lkpBranch)}/${encode(p.lkpTktType)}/${encode(p.txtTktSLNo)}/${p.txtAttachSlNo}${p.dtpServerDate ? `?dtpServerDate=${encode(p.dtpServerDate)}` : ""}`,
     { method: "DELETE" },
   );
 
