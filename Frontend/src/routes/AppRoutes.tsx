@@ -6,13 +6,13 @@ import AirlinePage from "../pages/Travel/Sales/AirlinePage";
 import RptStockPage from "../pages/Travel/SalesReport/RptCustomerSalesPage";
 import RptStaffPage from "../pages/Travel/SalesReport/RptStaffPage";
 import RptAirlinePage from "../pages/Travel/SalesReport/RptAirlinePage";
-import RptDailyPage from "../pages/Travel/SalesReport/RptDailyPage";
+import RptDailyPage from "../pages/Travel/SalesReport/RptDailySalesPage";
 import RptBspSalesTicketwisePage from "../pages/Travel/SalesReport/Rptbspsalesticketwisepage";
 import RptBSPSalesAirlinewisepage from "../pages/Travel/SalesReport/RptBSPSalesAirlinewisepage";
 import RptCustomerWiseProfitPage from "../pages/Travel/SalesReport/Rptcustomerwiseprofitpage";
 import SupplierWiseProfitPage from "../pages/Travel/SalesReport/SupplierWiseProfitPage";
 import StaffWiseProfitPage from "../pages/Travel/SalesReport/StaffWiseProfitPage";
-import AirlineWiseProfitPage from "../pages/Travel/SalesReport/AirlineWiseProfitPage";
+import AirlineWiseProfitPage from "../pages/Travel/SalesReport/RptAirlineWiseProfitPage";
 import BspBillImportExportPage from "../pages/Travel/SalesReport/BspBillImportExportPage";
 import B2BInvoicePage from "../pages/Tables/B2BInvoicePage";
 import B2CInvoicePage from "../pages/Tables/B2cinvoicepage";
@@ -46,6 +46,11 @@ import CustomerListPage from "../pages/Finance/Setup/CustomerListPage";
 import CustomerPage from "../pages/Finance/Setup/CustomerPage";
 import FinanceCustomerDivisionPage from "../pages/Finance/Setup/CustomerDivisionPage";
 import CustomerSupplierCountryPage from "../pages/Finance/Setup/CustomerSupplierCountryPage";
+import BudgetCopyPage from "../components/sales/Budget/BudgetCopyPage";
+import StaffPage from "../pages/Travel/Setup/StaffPage";
+import IataPage from "../pages/Travel/Setup/IataPage";
+import SetIataPage from "../pages/Travel/Setup/SetIataPage";
+import SetIataOfficeIdPage from "../pages/Travel/Setup/SetIataOfficeIdPage";
 
 const AppRoutes = () => (
   <Routes>
@@ -119,6 +124,11 @@ const AppRoutes = () => (
     <Route path="/Finance/Setup/Add/Customer" element={<CustomerPage />} />
     <Route path="/Finance/Setup/CustomerDivision" element={<FinanceCustomerDivisionPage />} />
     <Route path="/Finance/Setup/CustomerSupplierCountry" element={<CustomerSupplierCountryPage />} />
+    <Route path="/dev/BudgetCopy" element={<BudgetCopyPage/>}/>
+    <Route path="/dev/StaffPage" element={<StaffPage/>}/>
+    <Route path="/dev/IataPage" element={<IataPage/>}/>
+    <Route path="/dev/SetIataPage" element={<SetIataPage/>}/>
+    <Route path="/dev/SetIataOfficeIdPage" element={<SetIataOfficeIdPage/>}/>
   </Routes>
 );
 
