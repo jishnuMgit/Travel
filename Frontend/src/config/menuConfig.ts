@@ -144,6 +144,7 @@ Sales-REPORT
   ========================================================= */
 
   mnuCustomer: "/Finance/Setup/CustomerPage",
+  mnuCustomerDivision: "/Finance/Setup/CustomerDivision",
   mnuChartOfAccount:"/Finance/Setup/ChartOfAccountList",
   mnuCostCenter:"/Finance/Setup/CostCenter",
  "mnuCustomer/Supplier Country":"/Finance/Setup/CustomerSupplierCountry",
@@ -194,6 +195,7 @@ Sales-REPORT
    mnuSetCompanyInfo: "/Settings/SetCompanyInfo",
    mnuSetChartOfAccount: "/Settings/SetChartOfAccount",
    mnuSetStockPostingAccount:"/Settings/SetPostingAccount",
+   mnuSetPostingAccounts:"/Settings/SetPostingAccount",
    mnuSetActivePeriod:"/Setting/SetActivePeriod",
    mnuSetDefaultBranch:"/Setting/SetDefaultBranch",
    mnuSetDrAgeingPeriod:"/Setting/SetDrAgeingPeriod",

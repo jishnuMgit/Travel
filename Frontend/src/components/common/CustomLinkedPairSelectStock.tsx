@@ -1,0 +1,403 @@
+// The CustomLinkedPairSelect of the STOCK project (copied as it is). Travel already has its own components/common/CustomLinkedPairSelect.tsx,
+// used by the Travel pages with other options, so the Finance pages copied from STOCK (Customer Division) use this one.
+import React, { useRef, useState } from "react";
+import Select, {
+  components,
+  type MenuListProps,
+  type OptionProps,
+  type SelectInstance,
+  type StylesConfig,
+} from "react-select";
+import type { KeyboardEventHandler, Ref } from "react";
+import selectComponents, { SELECT_FONT_FAMILY } from "./selectComponents";
+
+export interface PairSelectOption {
+  value: string;
+  firstLabel: string;
+  secondLabel: string;
+}
+
+interface CustomLinkedPairSelectProps {
+  options: PairSelectOption[];
+  secondOptions?: PairSelectOption[];
+  firstValue: string | null;
+  secondValue: string | null;
+  onChange: (option: PairSelectOption | null) => void;
+  firstHeader: string;
+  secondHeader: string;
+  firstWidth?: number;
+  secondWidth?: number;
+  gap?: number;
+  firstInputId?: string;
+  secondInputId?: string;
+  placeholder?: string;
+  headerFontSize?: string;
+  optionFontSize?: string;
+  // rows shown before the list scrolls (10 on every report page); the list is as high as the header plus that many rows
+  maxVisibleRows?: number;
+  // the Name box takes the rest of the row (the row is as wide as its container) instead of secondWidth: the form pages
+  fluid?: boolean;
+  isDisabled?: boolean;
+  isSearchable?: boolean;
+  menuPortalTarget?: HTMLElement;
+  menuZIndex?: number;
+  firstSelectRef?: Ref<SelectInstance<PairSelectOption, false>>;
+  onKeyDown?: KeyboardEventHandler;
+  onMenuOpen?: () => void;
+  onMenuClose?: () => void;
+  noOptionsMessage?: () => string;
+  // the divider of the open list sits exactly on the edge of the box (the second column starts where the box ends) instead of
+  // one gap further: the list is as wide as before, the gap is the left space of the second column
+  dividerAtBoxEnd?: boolean;
+  // the same for the Name box's list only (Name | ID): its divider is on the right edge of the Name box, the ID column starting where
+  // the box ends; the ID box's list keeps its divider at the start of the Name box
+  nameDividerAtBoxEnd?: boolean;
+  // the colours of the open list: "receipt" = the Receipt screen's list (grey header, thin grey lines, mint hover row)
+  listLook?: "receipt";
+}
+
+// The search of both boxes looks in BOTH columns: a name typed in the ID box finds the record by its name, an ID typed in
+// the name box finds it by its ID. The chosen one fills both boxes. (The same as components/sharecomponents/CustomLinkedPairSelect.tsx.)
+const matchesEitherColumn = (
+  option: { data: PairSelectOption },
+  input: string,
+): boolean => {
+  const text = input.trim().toLowerCase();
+  if (!text) return true;
+
+  return (
+    option.data.firstLabel.toLowerCase().includes(text) ||
+    option.data.secondLabel.toLowerCase().includes(text)
+  );
+};
+
+const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
+  options,
+  secondOptions,
+  firstValue,
+  secondValue,
+  onChange,
+  firstHeader,
+  secondHeader,
+  firstWidth = 140,
+  secondWidth = 450,
+  gap = 4,
+  firstInputId,
+  secondInputId,
+  placeholder = "",
+  headerFontSize = "14px",
+  optionFontSize = "14px",
+  maxVisibleRows = 10,
+  fluid = false,
+  isDisabled = false,
+  isSearchable = true,
+  menuPortalTarget,
+  menuZIndex = 100000,
+  firstSelectRef,
+  onKeyDown,
+  onMenuOpen,
+  onMenuClose,
+  noOptionsMessage,
+  listLook,
+  dividerAtBoxEnd = false,
+  nameDividerAtBoxEnd = false,
+}) => {
+  const receipt = listLook === "receipt";
+  const nameOptions = secondOptions ?? options;
+  const menuWidth = firstWidth + gap + secondWidth;
+  // the Name box's list: its Name column is as wide as the box and the ID column hangs out to the right. When that is past the right
+  // edge of the window, the ID column is made narrower (px; 0 = the full firstWidth) - the divider stays at the end of the box
+  const [nameListIdWidth, setNameListIdWidth] = useState(0);
+  const idColumn = nameListIdWidth || firstWidth;
+
+  // The blank middle grid column preserves the physical gap between the inputs.
+  // fluid: the Name column is whatever the Name box is
+  const normalColumns = fluid ? `${firstWidth}px ${gap}px minmax(0,1fr)` : `${firstWidth}px ${gap}px ${secondWidth}px`;
+  const reverseColumns = fluid ? `minmax(0,1fr) ${gap}px ${idColumn}px` : `${secondWidth}px ${gap}px ${idColumn}px`;
+  // dividerAtBoxEnd: no separate gap column - the second column takes the gap, so its divider is on the edge of the box
+  const normalColumnsAtEnd = fluid ? `${firstWidth}px minmax(0,1fr)` : `${firstWidth}px ${gap + secondWidth}px`;
+  const reverseColumnsAtEnd = fluid ? `minmax(0,1fr) ${gap + idColumn}px` : `${secondWidth}px ${gap + idColumn}px`;
+
+  // fluid: the width of the whole row, measured when the ID box opens its list (that list covers both boxes)
+  const rowRef = useRef<HTMLDivElement>(null);
+  const [rowWidth, setRowWidth] = useState(0);
+  const secondRef = useRef<HTMLDivElement>(null);
+
+  const selectedFirst =
+    options.find((option) => option.value === firstValue) ?? null;
+  const selectedSecond =
+    nameOptions.find((option) => option.value === secondValue) ?? null;
+
+  const createComponents = (reverse: boolean) => {
+    const atBoxEnd = dividerAtBoxEnd || (reverse && nameDividerAtBoxEnd);
+    const gridColumns = atBoxEnd
+      ? reverse
+        ? reverseColumnsAtEnd
+        : normalColumnsAtEnd
+      : reverse
+        ? reverseColumns
+        : normalColumns;
+    // the column of the second cell
+    const secondColumn = atBoxEnd ? 2 : 3;
+    const firstColumnLabel = reverse ? secondHeader : firstHeader;
+    const secondColumnLabel = reverse ? firstHeader : secondHeader;
+
+    return {
+      Option: (props: OptionProps<PairSelectOption, false>) => (
+        <components.Option {...props}>
+          <div
+            className="grid w-full items-center overflow-hidden"
+            style={{ gridTemplateColumns: gridColumns }}
+          >
+            <span
+              className="min-w-0 truncate pl-[5px] pr-[5px] py-1.75"
+              style={{ gridColumn: 1 }}
+            >
+              {reverse ? props.data.secondLabel : props.data.firstLabel}
+            </span>
+            {/* Divider sits at the start of the second column (column 3) */}
+            <span
+              className={`min-w-0 truncate border-l pl-[5px] pr-[5px] py-1.75 ${receipt ? "border-[#EEEEEE]" : "border-[#E5E7EB]"}`}
+              style={{ gridColumn: secondColumn }}
+            >
+              {reverse ? props.data.firstLabel : props.data.secondLabel}
+            </span>
+          </div>
+        </components.Option>
+      ),
+      MenuList: (props: MenuListProps<PairSelectOption, false>) => (
+        <components.MenuList {...props}>
+          <div
+            className={`grid items-center border-b ${
+              receipt
+                ? "border-[#CCCCCC] bg-[#EEEEEE] font-medium text-[#222222]"
+                : "border-[#CBD5E1] bg-[#F3F5F7] font-semibold text-[#344054]"
+            }`}
+            style={{
+              gridTemplateColumns: gridColumns,
+              fontSize: headerFontSize,
+            }}
+          >
+            <span
+              className="min-w-0 truncate pl-[5px] pr-[5px] py-1.75"
+              style={{ gridColumn: 1 }}
+            >
+              {firstColumnLabel}
+            </span>
+            <span
+              className={`min-w-0 truncate border-l pl-[5px] pr-[5px] py-1.75 ${receipt ? "border-[#CCCCCC]" : "border-[#CBD5E1]"}`}
+              style={{ gridColumn: secondColumn }}
+            >
+              {secondColumnLabel}
+            </span>
+          </div>
+          {props.children}
+        </components.MenuList>
+      ),
+    };
+  };
+
+  // the height of the open list: the sticky header + maxVisibleRows rows. A row is its text line (1.5 x the font size) + 14 px
+  // of padding, the header the same + its 1 px line, so 10 rows show without a scroll bar and the 11th starts one.
+  const px = (size: string, fallback: number) => parseFloat(size) || fallback;
+  const rowHeight = Math.round(px(optionFontSize, 14) * 1.5) + 14;
+  const headerHeight = Math.round(px(headerFontSize, 14) * 1.5) + 14 + 1;
+  const listHeight = headerHeight + maxVisibleRows * rowHeight + 1;
+
+  const createStyles = (
+    reverse: boolean,
+  ): StylesConfig<PairSelectOption, false> => ({
+    // the font of the app, never the browser's
+    container: (base) => ({
+      ...base,
+      fontFamily: SELECT_FONT_FAMILY,
+    }),
+    control: (base) => ({
+      ...base,
+      width: reverse ? (fluid ? "100%" : `${secondWidth}px`) : `${firstWidth}px`,
+      minHeight: "30px",
+      height: "30px",
+      borderColor: "#CBD5E1",
+      borderRadius: "3px",
+      boxShadow: "none",
+      fontSize: "14px",
+      backgroundColor: "#FFFFFF",
+      "&:hover": {
+        borderColor: "#94A3B8",
+      },
+    }),
+    valueContainer: (base) => ({
+      ...base,
+      minWidth: 0,
+      padding: "0 5px",
+      overflow: "hidden",
+    }),
+    indicatorsContainer: (base) => ({
+      ...base,
+      height: "28px",
+    }),
+    dropdownIndicator: (base) => ({
+      ...base,
+      padding: "4px",
+    }),
+    clearIndicator: (base) => ({
+      ...base,
+      padding: "4px",
+    }),
+    menu: (base) => ({
+      ...base,
+      fontFamily: SELECT_FONT_FAMILY,
+      position: "absolute",
+      left: 0,
+      right: "auto",
+      ...(fluid
+        ? reverse
+          ? // the Name box's list: its own width, and the ID column hangs out to the right
+            { width: `calc(100% + ${idColumn + gap}px)`, minWidth: `calc(100% + ${idColumn + gap}px)`, maxWidth: "none" }
+          : // the ID box's list: both boxes
+            { width: `${rowWidth || menuWidth}px`, minWidth: `${rowWidth || menuWidth}px`, maxWidth: "none" }
+        : (() => {
+            // the Name box's list is as wide as its box plus the ID column (narrower when the window has no room)
+            const w = reverse ? secondWidth + gap + idColumn : menuWidth;
+            return { width: `${w}px`, minWidth: `${w}px`, maxWidth: `${w}px` };
+          })()),
+      marginTop: "2px",
+      border: receipt ? "1px solid #aaaaaa" : "none",
+      borderRadius: receipt ? 0 : "3px",
+      ...(receipt ? { boxShadow: "2px 2px 5px rgba(0, 0, 0, 0.18)" } : {}),
+      zIndex: menuZIndex,
+      overflow: "hidden",
+      boxSizing: "border-box",
+    }),
+    menuPortal: (base) => ({
+      ...base,
+      zIndex: menuZIndex,
+      // an absolute list in the portal is placed from the box's left in the window, not in the page: add the page's horizontal scroll
+      ...(menuPortalTarget && typeof window !== "undefined" ? { marginLeft: window.scrollX } : {}),
+    }),
+    menuList: (base) => ({
+      ...base,
+      padding: 0,
+      // never taller than the room react-select found (above or below), nor than the 10 rows
+      maxHeight: Math.min(Number(base.maxHeight) || listHeight, listHeight),
+      overflowX: "hidden",
+    }),
+    option: (base, state) => ({
+      ...base,
+      padding: 0,
+      fontSize: optionFontSize,
+      color: "#344054",
+      backgroundColor: receipt
+        ? state.isFocused
+          ? "#EEFBF4"
+          : "#FFFFFF"
+        : state.isSelected
+          ? "#EAF7F0"
+          : state.isFocused
+            ? "#F0F8F4"
+            : "#FFFFFF",
+      cursor: "pointer",
+      "&:active": {
+        backgroundColor: receipt ? "#dff5e9" : "#DDF2E7",
+      },
+    }),
+    singleValue: (base) => ({
+      ...base,
+      color: "#344054",
+      marginLeft: 0,
+    }),
+    placeholder: (base) => ({
+      ...base,
+      color: "#94A3B8",
+      marginLeft: 0,
+    }),
+    input: (base) => ({
+      ...base,
+      margin: 0,
+      padding: 0,
+    }),
+  });
+
+  return (
+    <div
+      ref={rowRef}
+      className={`flex items-start overflow-visible ${fluid ? "w-full" : ""}`}
+      style={{ gap }}
+    >
+      {/* First input: ID/code. Its menu shows ID first, then Name. */}
+      <div className="relative shrink-0" style={{ width: firstWidth }}>
+        <Select<PairSelectOption, false>
+          ref={firstSelectRef}
+          inputId={firstInputId}
+          options={options}
+          value={selectedFirst}
+          onChange={onChange}
+          components={{ ...selectComponents, ...createComponents(false) }}
+          styles={createStyles(false)}
+          getOptionValue={(option) => option.value}
+          getOptionLabel={(option) => option.firstLabel}
+          placeholder={placeholder}
+          isDisabled={isDisabled}
+          isSearchable={isSearchable}
+          filterOption={matchesEitherColumn}
+          isClearable={false}
+          onKeyDown={onKeyDown}
+          onMenuOpen={() => {
+            if (fluid && rowRef.current) setRowWidth(rowRef.current.getBoundingClientRect().width);
+            onMenuOpen?.();
+          }}
+          onMenuClose={onMenuClose}
+          noOptionsMessage={noOptionsMessage}
+          menuPlacement="bottom" // always opens downward
+          minMenuHeight={listHeight}
+          menuShouldScrollIntoView={false}
+          menuPortalTarget={menuPortalTarget}
+          menuPosition={undefined} // "absolute" in the portal: stays below the box (a "fixed" menu is flipped upward when the window has no room below)
+          classNamePrefix="linked-pair"
+        />
+      </div>
+
+      {/* Second input: Name. Its menu shows Name first, then ID. */}
+      <div
+        ref={secondRef}
+        className={`relative ${fluid ? "min-w-0 flex-1" : "shrink-0"}`}
+        style={fluid ? undefined : { width: secondWidth }}
+      >
+        <Select<PairSelectOption, false>
+          inputId={secondInputId}
+          options={nameOptions}
+          value={selectedSecond}
+          onChange={onChange}
+          components={{ ...selectComponents, ...createComponents(true) }}
+          styles={createStyles(true)}
+          getOptionValue={(option) => option.value}
+          getOptionLabel={(option) => option.secondLabel}
+          placeholder={placeholder}
+          isDisabled={isDisabled}
+          isSearchable={isSearchable}
+          filterOption={matchesEitherColumn}
+          isClearable={false}
+          onKeyDown={onKeyDown}
+          onMenuOpen={() => {
+            const box = secondRef.current?.getBoundingClientRect();
+            if (box) {
+              const room = Math.floor(window.innerWidth - 12 - box.left - box.width - gap); // what is left for the ID column
+              setNameListIdWidth(room < firstWidth ? Math.max(60, room) : 0);
+            }
+            onMenuOpen?.();
+          }}
+          onMenuClose={onMenuClose}
+          noOptionsMessage={noOptionsMessage}
+          menuPlacement="bottom" // always opens downward
+          minMenuHeight={listHeight}
+          menuShouldScrollIntoView={false}
+          menuPortalTarget={menuPortalTarget}
+          menuPosition={undefined} // "absolute" in the portal: stays below the box (a "fixed" menu is flipped upward when the window has no room below)
+          classNamePrefix="linked-pair"
+        />
+      </div>
+    </div>
+  );
+};
+
+export default CustomLinkedPairSelect;

@@ -127,3 +127,119 @@ export const defaultBranchGridKeys: KeyMap = {
   fuserid: "txtUserID",
   fdefbrid: "lkpDefaultBranch",
 };
+
+/* ---------- Settings / SetActivePeriod ---------- */
+
+export const activePeriodGridKeys: KeyMap = {
+  fbrid: "txtBranchID",
+  fbrname: "txtBranchName",
+  factivefromdate: "dtpFromDate",
+  factivetodate: "dtpToDate",
+};
+
+/* ---------- Settings / SetChartOfAccount ---------- */
+
+export const parameterListKeys: KeyMap = {
+  fname: "lkpParameterName",
+  ftype: "lkpParameterType",
+};
+
+export const chartOfAccountKeys: KeyMap = {
+  fslno: "txtSlNo",
+  ftype: "lkpParameterType",
+  fgaccountid: "lkpAccountID",
+  fgph: "txtGPH",
+};
+
+export const finAccountListKeys: KeyMap = {
+  faccountid: "lkpAccountID",
+  faccountname: "lkpAccountName",
+  fgph: "lkpGPH",
+};
+
+/* ---------- Settings / SetPostingAccount ---------- */
+
+export const accountListKeys: KeyMap = {
+  faccountid: "lkpAccountID",
+  faccountname: "txtAccountName",
+};
+
+export const postingAccountKeys: KeyMap = {
+  fcashsupplieraccountid: "lkpCashSupplierAccountID",
+  fcashcustomeraccountid: "lkpCashCustomerAccountID",
+  fstockaccountid: "lkpStockAccountID",
+  fsalesaccountid: "lkpSalesAccountID",
+  fsalesretaccountid: "lkpSalesReturnAccountID",
+  fsalescostaccountid: "lkpCostOfSalesAccountID",
+  fsalesretcostaccountid: "lkpCostOfSalesReturnAccountID",
+  fstockadjaccountid: "lkpStockAdjustmentAccountID",
+  froundoffaccountid: "lkpRoundOffAccountID",
+  finputvataccountid: "lkpInputVATAccountID",
+  foutputvataccountid: "lkpOutputVATAccountID",
+};
+
+/* ---------- Settings / SetCompanyInfo ---------- */
+
+export const companyListKeys: KeyMap = {
+  fcoid: "lkpCoID",
+  fconame: "txtCoName",
+};
+
+export const companyDetailKeys: KeyMap = {
+  fcoid: "lkpCoID",
+  fconame: "txtCoName",
+  fconame_ar: "txtCoName_AR",
+  fconame_qr: "txtCoName_QR",
+  fconame_short: "txtCoName_Short",
+  fcovatno: "txtCoVATNo",
+  fcovatno_ar: "txtCoVATNo_AR",
+  fcostatus: "txtCoStatus",
+};
+
+/* ---------- Settings / SetBranchInfo ---------- */
+
+export const branchInfoKeys: KeyMap = {
+  fbrname_ar: "txtBrName_AR",
+  fbuildingno: "txtBuildingNo",
+  fstreetname: "txtStreetName",
+  fdistrict: "txtDistrict",
+  fcity: "txtCity",
+  fcountry: "txtCountry",
+  fpostalcode: "txtPostalCode",
+  fadditionalno: "txtAdditionalNo",
+  fcrno: "txtCRNo",
+  flicenseno: "txtLicenseNo",
+  flicensecategory: "txtLicenseCategory",
+  fbuildingno_ar: "txtBuildingNo_AR",
+  fstreetname_ar: "txtStreetName_AR",
+  fdistrict_ar: "txtDistrict_AR",
+  fcity_ar: "txtCity_AR",
+  fcountry_ar: "txtCountry_AR",
+  fpostalcode_ar: "txtPostalCode_AR",
+  fadditionalno_ar: "txtAdditionalNo_AR",
+  fcrno_ar: "txtCRNo_AR",
+  flicenseno_ar: "txtLicenseNo_AR",
+  flicensecategory_ar: "txtLicenseCategory_AR",
+  fbraddress1: "txtBrAddress1",
+  fbraddress2: "txtBrAddress2",
+  fbraddress3: "txtBrAddress3",
+  fbraddress4: "txtBrAddress4",
+  fbraddress1_ar: "txtBrAddress1_AR",
+  fbraddress2_ar: "txtBrAddress2_AR",
+  fbraddress3_ar: "txtBrAddress3_AR",
+  fbraddress4_ar: "txtBrAddress4_AR",
+  fho: "chkHo",
+};
+
+/* ---------- Finance / Setup / CustomerDivision ---------- */
+
+export const customerDivisionCustomerKeys: KeyMap = {
+  fcsaccountid: "lkpCsAccountID",
+  fcsaccountname: "lkpCsAccountName",
+};
+
+export const customerDivisionRowKeys: KeyMap = {
+  fdivid: "txtDivisionID",
+  fdivname: "txtDivisionName",
+  fdivname_ar: "txtDivisionName_AR",
+};

@@ -143,17 +143,14 @@ BEGIN
             RAISE EXCEPTION 'Please enter ''Date''';
         END IF;
 
-        -- the ticket type must exist (its own service type group is the fallback of the group below)
-        SELECT t.fservicetypegroupid
-          INTO v_group
-          FROM dbo.tbltickettype AS t
-         WHERE t.fcoid = p_pstrcoid
-           AND t.ftickettypeid = p_lkptkttype;
-
-        IF NOT FOUND THEN
+        -- the ticket type must exist
+        IF NOT EXISTS (SELECT 1 FROM dbo.tbltickettype AS t
+                        WHERE t.fcoid = p_pstrcoid
+                          AND t.ftickettypeid = p_lkptkttype) THEN
             RAISE EXCEPTION 'Ticket Type ''%'' does not exist', p_lkptkttype;
         END IF;
-        v_group := COALESCE(v_group, 'TKT');
+        -- a ticket is in the ticket group; the group of the Service Type box (below) wins when it has one
+        v_group := 'TKT';
 
         -- fservicetypeid = the Service Type box (lkpService); fservicetypegroupid is fetched from tblservicetype by that id
         v_group := COALESCE(dbo.getservicetypegroupid(p_pstrcoid, p_lkpservice), v_group);

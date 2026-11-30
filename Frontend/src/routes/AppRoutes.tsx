@@ -34,6 +34,18 @@ import UserAuditPage from "../pages/Security/UserAudit/UserAuditPage";
 import UserTransactionAuditPage from "../pages/Security/UserTransactionAudit/UserTransactionAuditPage";
 import SetDefaultBranchPage from "../pages/Settings/SetDefaultBranchPage";
 import SetDocumentNoPage from "../pages/Settings/SetDocumentNoPage";
+import SetActivePeriodPage from "../pages/Settings/SetActivePeriodPage";
+import SetReceivableAgeingPeriodPage from "../pages/Settings/SetReceivableAgeingPeriodPage";
+import ChangeLoginYearPage from "../pages/Settings/ChangeLoginYearPage";
+import SetChartOfAccountPage from "../pages/Settings/SetChartOfAccountPage";
+import SetPostingAccountPage from "../pages/Settings/SetPostingAccountPage";
+import SetBranchInfoPage from "../pages/Settings/SetBranchInfoPage";
+import SetCompanyInfoPage from "../pages/Settings/SetCompanyInfoPage";
+import COAListPage from "../pages/Finance/Setup/COAListPage";
+import CustomerListPage from "../pages/Finance/Setup/CustomerListPage";
+import CustomerPage from "../pages/Finance/Setup/CustomerPage";
+import FinanceCustomerDivisionPage from "../pages/Finance/Setup/CustomerDivisionPage";
+import CustomerSupplierCountryPage from "../pages/Finance/Setup/CustomerSupplierCountryPage";
 
 const AppRoutes = () => (
   <Routes>
@@ -95,6 +107,18 @@ const AppRoutes = () => (
     <Route path="/Security/UserTransactionAudit" element={<UserTransactionAuditPage />} />
     <Route path="/Setting/SetDefaultBranch" element={<SetDefaultBranchPage />} />
     <Route path="/Settings/SetDocumentNo" element={<SetDocumentNoPage />} />
+    <Route path="/Setting/SetActivePeriod" element={<SetActivePeriodPage />} />
+    <Route path="/Setting/SetDrAgeingPeriod" element={<SetReceivableAgeingPeriodPage />} />
+    <Route path="/Setting/ChangeLoginYear" element={<ChangeLoginYearPage />} />
+    <Route path="/Settings/SetChartOfAccount" element={<SetChartOfAccountPage />} />
+    <Route path="/Settings/SetPostingAccount" element={<SetPostingAccountPage />} />
+    <Route path="/Settings/SetBranchInfo" element={<SetBranchInfoPage />} />
+    <Route path="/Settings/SetCompanyInfo" element={<SetCompanyInfoPage />} />
+    <Route path="/Finance/Setup/ChartOfAccountList" element={<COAListPage />} />
+    <Route path="/Finance/Setup/CustomerPage" element={<CustomerListPage />} />
+    <Route path="/Finance/Setup/Add/Customer" element={<CustomerPage />} />
+    <Route path="/Finance/Setup/CustomerDivision" element={<FinanceCustomerDivisionPage />} />
+    <Route path="/Finance/Setup/CustomerSupplierCountry" element={<CustomerSupplierCountryPage />} />
   </Routes>
 );
 

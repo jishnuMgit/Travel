@@ -1,11 +1,15 @@
 import type { Request, Response } from "express";
 import pool from "../../../DB/db";
 import type { AuthenticatedRequest } from "../../../middleware/AuthMiddleware";
-import { getAttachFile } from "../../../services/Travel/Sales/TicketSalesAttachService";
+import { getCustomerAttachFile } from "../../../services/Travel/Sales/TicketSalesCustomerAttachService";
+import { getSupplierAttachFile } from "../../../services/Travel/Sales/TicketSalesSupplierAttachService";
 import {
   ApiError,
   deleteTicketSales as deleteTicketSalesRecord,
-  deleteTicketSalesAttachLine as deleteTicketSalesAttachLineRecord,
+  deleteTicketSalesCustomerAttachLine as deleteTicketSalesCustomerAttachLineRecord,
+  saveTicketSalesCustomerAttach as saveTicketSalesCustomerAttachRecord,
+  deleteTicketSalesSupplierAttachLine as deleteTicketSalesSupplierAttachLineRecord,
+  saveTicketSalesSupplierAttach as saveTicketSalesSupplierAttachRecord,
   deleteTicketSalesCnjRow as deleteTicketSalesCnjRowRecord,
   fetchTicketSales as fetchTicketSalesRecord,
   fetchTicketSalesSlNos as fetchTicketSalesSlNosRecord,
@@ -189,7 +193,7 @@ export const getTicketSalesServiceTypes = async (
       `SELECT fservicetypeid, fservicetypename
          FROM dbo.tblservicetype
         WHERE fcoid = $1
-          AND fservicetypegroupid = '1TKT'
+          AND fservicetypegroupid = 'TKT'
         ORDER BY fpositionno, fservicetypeid`,
       [PstrCoID],
     );
@@ -216,6 +220,10 @@ export const getTicketSalesCustomers = async (req: Request, res: Response) => {
       `SELECT c.fcsaccountid, c.fcsaccountname, c.fbussinesstype,
               COALESCE(c.fisservicechargepolicy, false) AS fisservicechargepolicy,
               NULLIF(BTRIM(c.fkbaccountid), '') AS fkbaccountid,
+              COALESCE(c.frefno1, false) AS frefno1,
+              COALESCE(c.frefno2, false) AS frefno2,
+              COALESCE(c.frefno3, false) AS frefno3,
+              COALESCE(c.frefno4, false) AS frefno4,
               a.faccountname AS fkbaccountname
          FROM dbo.tblaccountcs AS c
          LEFT JOIN dbo.tblaccount AS a
@@ -653,7 +661,7 @@ export const deleteTicketSales = async (req: AuthenticatedRequest, res: Response
 };
 
 // One file of the Customer Attach popup of a ticket (to view / download it).
-export const getTicketSalesAttachFile = async (req: Request, res: Response) => {
+export const getTicketSalesCustomerAttachFile = async (req: Request, res: Response) => {
   const param = (value: unknown) => (typeof value === "string" ? value.trim() : "");
   const txtAttachSlNo = Number(req.params.txtAttachSlNo);
 
@@ -663,9 +671,10 @@ export const getTicketSalesAttachFile = async (req: Request, res: Response) => {
   }
 
   try {
-    const file = await getAttachFile(
+    const file = await getCustomerAttachFile(
       {
         PstrCoID: param(req.params.PstrCoID),
+        PstrYear: param(req.params.PstrYear),
         lkpBranch: param(req.params.lkpBranch),
         lkpTktType: param(req.params.lkpTktType),
         txtTktSLNo: param(req.params.txtTktSLNo),
@@ -683,13 +692,13 @@ export const getTicketSalesAttachFile = async (req: Request, res: Response) => {
     res.setHeader("Content-Disposition", `inline; filename="${encodeURIComponent(file.name)}"`);
     res.status(200).send(file.bytes);
   } catch (error) {
-    console.error("Ticket sales attachment download error:", error);
+    console.error("Ticket sales customer attach download error:", error);
     res.status(500).json({ success: false, message: "Failed to load the attachment." });
   }
 };
 
-// Delete one line of the Customer Attach popup of a ticket (the x of the popup): the file is deleted from the database at once.
-export const deleteTicketSalesAttachLine = async (req: AuthenticatedRequest, res: Response) => {
+// The Save of the Customer Attach popup of a ticket that is already saved: the lines are written to the database at once.
+export const saveTicketSalesCustomerAttach = async (req: AuthenticatedRequest, res: Response) => {
   const param = (value: unknown) => (typeof value === "string" ? value.trim() : "");
   const PstrUserID = req.user?.userId;
 
@@ -699,10 +708,46 @@ export const deleteTicketSalesAttachLine = async (req: AuthenticatedRequest, res
   }
 
   try {
-    await deleteTicketSalesAttachLineRecord(
+    await saveTicketSalesCustomerAttachRecord(
       {
         PstrCoID: param(req.params.PstrCoID),
-        PstrYear: param(req.query.PstrYear),
+        PstrYear: param(req.params.PstrYear),
+        lkpBranch: param(req.params.lkpBranch),
+        lkpTktType: param(req.params.lkpTktType),
+        txtTktSLNo: param(req.params.txtTktSLNo),
+      },
+      req.body?.customerAttachRows,
+      PstrUserID,
+      req.body?.dtpServerDate,
+    );
+
+    res.status(200).json({ success: true, message: "Saved successfully" });
+  } catch (error: unknown) {
+    if (error instanceof ApiError) {
+      res.status(error.status).json({ success: false, message: error.message });
+      return;
+    }
+
+    console.error("Ticket sales customer attach save error:", error);
+    res.status(500).json({ success: false, message: "Internal server error while saving the attachments." });
+  }
+};
+
+// Delete one line of the Customer Attach popup of a ticket (the x of the popup): the file is deleted from the database at once.
+export const deleteTicketSalesCustomerAttachLine = async (req: AuthenticatedRequest, res: Response) => {
+  const param = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+  const PstrUserID = req.user?.userId;
+
+  if (!PstrUserID) {
+    res.status(401).json({ success: false, message: "Authentication required" });
+    return;
+  }
+
+  try {
+    await deleteTicketSalesCustomerAttachLineRecord(
+      {
+        PstrCoID: param(req.params.PstrCoID),
+        PstrYear: param(req.params.PstrYear),
         lkpBranch: param(req.params.lkpBranch),
         lkpTktType: param(req.params.lkpTktType),
         txtTktSLNo: param(req.params.txtTktSLNo),
@@ -719,7 +764,116 @@ export const deleteTicketSalesAttachLine = async (req: AuthenticatedRequest, res
       return;
     }
 
-    console.error("Ticket sales attachment delete error:", error);
+    console.error("Ticket sales customer attach delete error:", error);
+    res.status(500).json({ success: false, message: "Internal server error while deleting the attachment." });
+  }
+};
+
+// One file of the Supplier Attach popup of a ticket (to view / download it).
+export const getTicketSalesSupplierAttachFile = async (req: Request, res: Response) => {
+  const param = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+  const txtAttachSlNo = Number(req.params.txtAttachSlNo);
+
+  if (!Number.isInteger(txtAttachSlNo) || txtAttachSlNo < 1) {
+    res.status(400).json({ success: false, message: "Line is not valid" });
+    return;
+  }
+
+  try {
+    const file = await getSupplierAttachFile(
+      {
+        PstrCoID: param(req.params.PstrCoID),
+        PstrYear: param(req.params.PstrYear),
+        lkpBranch: param(req.params.lkpBranch),
+        lkpTktType: param(req.params.lkpTktType),
+        txtTktSLNo: param(req.params.txtTktSLNo),
+      },
+      txtAttachSlNo,
+    );
+    if (!file) {
+      res.status(404).json({ success: false, message: "Attachment not found." });
+      return;
+    }
+
+    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader("Content-Type", file.mime);
+    res.setHeader("Content-Length", file.bytes.length);
+    res.setHeader("Content-Disposition", `inline; filename="${encodeURIComponent(file.name)}"`);
+    res.status(200).send(file.bytes);
+  } catch (error) {
+    console.error("Ticket sales supplier attach download error:", error);
+    res.status(500).json({ success: false, message: "Failed to load the attachment." });
+  }
+};
+
+// The Save of the Supplier Attach popup of a ticket that is already saved: the lines are written to the database at once.
+export const saveTicketSalesSupplierAttach = async (req: AuthenticatedRequest, res: Response) => {
+  const param = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+  const PstrUserID = req.user?.userId;
+
+  if (!PstrUserID) {
+    res.status(401).json({ success: false, message: "Authentication required" });
+    return;
+  }
+
+  try {
+    await saveTicketSalesSupplierAttachRecord(
+      {
+        PstrCoID: param(req.params.PstrCoID),
+        PstrYear: param(req.params.PstrYear),
+        lkpBranch: param(req.params.lkpBranch),
+        lkpTktType: param(req.params.lkpTktType),
+        txtTktSLNo: param(req.params.txtTktSLNo),
+      },
+      req.body?.supplierAttachRows,
+      PstrUserID,
+      req.body?.dtpServerDate,
+    );
+
+    res.status(200).json({ success: true, message: "Saved successfully" });
+  } catch (error: unknown) {
+    if (error instanceof ApiError) {
+      res.status(error.status).json({ success: false, message: error.message });
+      return;
+    }
+
+    console.error("Ticket sales supplier attach save error:", error);
+    res.status(500).json({ success: false, message: "Internal server error while saving the attachments." });
+  }
+};
+
+// Delete one line of the Supplier Attach popup of a ticket (the x of the popup): the file is deleted from the database at once.
+export const deleteTicketSalesSupplierAttachLine = async (req: AuthenticatedRequest, res: Response) => {
+  const param = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+  const PstrUserID = req.user?.userId;
+
+  if (!PstrUserID) {
+    res.status(401).json({ success: false, message: "Authentication required" });
+    return;
+  }
+
+  try {
+    await deleteTicketSalesSupplierAttachLineRecord(
+      {
+        PstrCoID: param(req.params.PstrCoID),
+        PstrYear: param(req.params.PstrYear),
+        lkpBranch: param(req.params.lkpBranch),
+        lkpTktType: param(req.params.lkpTktType),
+        txtTktSLNo: param(req.params.txtTktSLNo),
+      },
+      Number(req.params.txtAttachSlNo),
+      PstrUserID,
+      param(req.query.dtpServerDate) || undefined,
+    );
+
+    res.status(200).json({ success: true, message: "Deleted successfully" });
+  } catch (error: unknown) {
+    if (error instanceof ApiError) {
+      res.status(error.status).json({ success: false, message: error.message });
+      return;
+    }
+
+    console.error("Ticket sales supplier attach delete error:", error);
     res.status(500).json({ success: false, message: "Internal server error while deleting the attachment." });
   }
 };

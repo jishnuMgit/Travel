@@ -10,6 +10,8 @@ interface ActionButtonProps {
     onKeyDown?: (event: React.KeyboardEvent<HTMLButtonElement>) => void;
     disabled?: boolean;
     type?: "button" | "submit";
+    /** the tooltip of the button */
+    title?: string;
 }
 
 const textClass =
@@ -26,6 +28,7 @@ const ActionButton = forwardRef<HTMLButtonElement, ActionButtonProps>(
             onKeyDown,
             disabled = false,
             type = "button",
+            title,
         },
         ref,
     ) => {
@@ -39,6 +42,7 @@ const ActionButton = forwardRef<HTMLButtonElement, ActionButtonProps>(
                 ref={ref}
                 id={id}
                 type={type}
+                title={title}
                 disabled={disabled}
                 onClick={onClick}
                 onFocus={onFocus}

@@ -14,14 +14,22 @@ import pool from "../../../DB/db";
 import { joinNote, userAuditWith, type UserAuditAction } from "../../common/UserAuditService";
 import { resolveServerDate } from "../../common/ServerDateService";
 
-import { cleanAttachRows, UploadError } from "../../../utils/fileUpload";
+import { UploadError } from "../../../utils/fileUpload";
 import {
-  deleteAttachLineWith,
-  deleteAttachWith,
-  fetchAttachListWith,
-  saveAttachRowsWith,
+  cleanCustomerAttachRows,
+  deleteCustomerAttachLineWith,
+  deleteCustomerAttachWith,
+  fetchCustomerAttachListWith,
+  saveCustomerAttachRowsWith,
   type AttachKey,
-} from "./TicketSalesAttachService";
+} from "./TicketSalesCustomerAttachService";
+import {
+  cleanSupplierAttachRows,
+  deleteSupplierAttachLineWith,
+  deleteSupplierAttachWith,
+  fetchSupplierAttachListWith,
+  saveSupplierAttachRowsWith,
+} from "./TicketSalesSupplierAttachService";
 
 type Db = Pick<PoolClient, "query">;
 type Bag = Record<string, unknown>;
@@ -485,6 +493,30 @@ const dateOrNull = (value: unknown, label: string): string | null => {
 };
 
 // the values of the ticket and of its customer line, ready for the procedures
+// The References of the customer (Customer screen: tblaccountcs.frefno1 - frefno4, check boxes): a ticked Ref. must be filled in the ticket
+// ("NIL" or "NA" is fine, a blank is not). The page checks it too; this is the rule that cannot be bypassed.
+const checkRequiredReferences = async (
+  db: Db,
+  PstrCoID: string,
+  customerId: string | null | undefined,
+  refs: { txtRef1?: string | null; txtRef2?: string | null; txtRef3?: string | null; txtRef4?: string | null },
+): Promise<void> => {
+  if (!customerId) return;
+  const result = await db.query(
+    `SELECT frefno1, frefno2, frefno3, frefno4 FROM dbo.tblaccountcs WHERE fcoid = $1 AND fcsaccountid = $2`,
+    [PstrCoID, customerId],
+  );
+  const needed = result.rows[0];
+  if (!needed) return;
+
+  const values = [refs.txtRef1, refs.txtRef2, refs.txtRef3, refs.txtRef4];
+  for (let i = 0; i < 4; i++) {
+    if (needed[`frefno${i + 1}`] === true && !(values[i] ?? "").trim()) {
+      throw new ApiError(400, `Please input 'Ref. ${i + 1}' (Enter NIL or NA if there is none)`);
+    }
+  }
+};
+
 const cleanTicketSales = (payload: SaveTicketSalesPayload) => {
   const PstrCoID = text(payload.PstrCoID);
   const PstrYear = text(payload.PstrYear);
@@ -681,6 +713,7 @@ export const saveTicketSalesWith = async (
   PstrUserID: string,
 ): Promise<SavedTicketSales> => {
   const { key, ticket, customerLine, cnj, saved } = cleanTicketSales(payload);
+  await checkRequiredReferences(db, key.PstrCoID, customerLine.lkpLineCustomer, customerLine);
 
   // the time of the save: the page's server date (checked: "YYYY-MM-DD HH:mm:ss", within 5 minutes of the server's clock), else
   // the server's own; the same time goes on the ticket, its line and the user audit
@@ -691,8 +724,10 @@ export const saveTicketSalesWith = async (
   await callSpTicketSalesBPage(db, { strmode: "S", ...key, ...customerLine, PstrUserID, dtpServerDate });
   for (const row of cnj) await callSpTicketSalesCnjPage(db, { strmode: "S", ...key, ...row });
 
-  // 4) the files of the Customer Attach popup (saved with the ticket; none when the popup was not opened)
-  await saveAttachRowsWith(db, attachKeyOf(key), cleanAttachRows(payload.attachRows), PstrUserID, dtpServerDate);
+  // 4) the files of the Customer Attach popup (saved with the ticket; none when the popup was not used)
+  await saveCustomerAttachRowsWith(db, attachKeyOf(key), cleanCustomerAttachRows(payload.customerAttachRows), PstrUserID, dtpServerDate);
+  // the files of the Supplier Attach popup (the same: saved with the ticket; only the lines that were added / changed are sent)
+  await saveSupplierAttachRowsWith(db, attachKeyOf(key), cleanSupplierAttachRows(payload.supplierAttachRows), PstrUserID, dtpServerDate);
 
   // the user audit (S): what was saved
   const after = await fetchTicketSalesWith(db, loadKeyOf(key));
@@ -747,6 +782,7 @@ export const modifyTicketSalesWith = async (
   PstrUserID: string,
 ): Promise<SavedTicketSales> => {
   const { key, ticket, customerLine, cnj, saved } = cleanTicketSales(payload);
+  await checkRequiredReferences(db, key.PstrCoID, customerLine.lkpLineCustomer, customerLine);
 
   // the ticket as it was, for the audit note (a ticket that is not saved is refused by the procedure below)
   const before = await fetchTicketSalesWith(db, loadKeyOf(key));
@@ -760,8 +796,10 @@ export const modifyTicketSalesWith = async (
   await callSpTicketSalesCnjPage(db, { strmode: "D", ...key });
   for (const row of cnj) await callSpTicketSalesCnjPage(db, { strmode: "S", ...key, ...row });
 
-  // the files of the Customer Attach popup: only the lines that were added / changed / removed are sent
-  await saveAttachRowsWith(db, attachKeyOf(key), cleanAttachRows(payload.attachRows), PstrUserID, dtpServerDate);
+  // the files of the Customer Attach popup: only the lines that were added / changed are sent
+  await saveCustomerAttachRowsWith(db, attachKeyOf(key), cleanCustomerAttachRows(payload.customerAttachRows), PstrUserID, dtpServerDate);
+  // the files of the Supplier Attach popup (the same: saved with the ticket; only the lines that were added / changed are sent)
+  await saveSupplierAttachRowsWith(db, attachKeyOf(key), cleanSupplierAttachRows(payload.supplierAttachRows), PstrUserID, dtpServerDate);
 
   // the user audit (M): what changed, field by field
   const after = await fetchTicketSalesWith(db, loadKeyOf(key));
@@ -936,7 +974,8 @@ export type LoadedTicketSales = { PstrCoID: string; PstrYear: string } & ReturnT
   ReturnType<typeof mapRefs> & {
     lines: ReturnType<typeof mapLineRow>[];
     cnjRows: ReturnType<typeof mapCnjRow>[];
-    attachments: Awaited<ReturnType<typeof fetchAttachListWith>>; // the files of the Customer Attach popup (no file content)
+    customerAttachments: Awaited<ReturnType<typeof fetchCustomerAttachListWith>>; // the files of the Customer Attach popup (no file content)
+    supplierAttachments: Awaited<ReturnType<typeof fetchSupplierAttachListWith>>; // the files of the Supplier Attach popup (no file content)
   };
 
 // The ticket (mode G of the two procedures) on one connection / transaction. null = no such ticket.
@@ -990,7 +1029,8 @@ export const fetchTicketSalesWith = async (
   await callSpTicketSalesCnjPage(db, { strmode: "G", ...k, cursorName: cnjCursor });
   const cnjRows = await db.query(`FETCH ALL FROM "${cnjCursor}"`);
 
-  const attachments = await fetchAttachListWith(db, { PstrCoID, PstrYear, lkpBranch, lkpTktType, txtTktSLNo });
+  const customerAttachments = await fetchCustomerAttachListWith(db, { PstrCoID, PstrYear, lkpBranch, lkpTktType, txtTktSLNo });
+  const supplierAttachments = await fetchSupplierAttachListWith(db, { PstrCoID, PstrYear, lkpBranch, lkpTktType, txtTktSLNo });
 
   return {
     PstrCoID,
@@ -999,7 +1039,8 @@ export const fetchTicketSalesWith = async (
     ...mapRefs(lines.rows[0] ?? {}),
     lines: lines.rows.map(mapLineRow),
     cnjRows: cnjRows.rows.map(mapCnjRow),
-    attachments,
+    customerAttachments,
+    supplierAttachments,
   };
 };
 
@@ -1097,7 +1138,10 @@ export const deleteTicketSalesWith = async (
     `SELECT 1 FROM dbo.tblticketsales WHERE fcoid = $1 AND fbrid = $2 AND ftickettypeid = $3 AND fticketslno = $4 LIMIT 1`,
     [PstrCoID, lkpBranch, lkpTktType, txtTktSLNo],
   );
-  if (remaining.rows.length === 0) await deleteAttachWith(db, attachKeyOf(k));
+  if (remaining.rows.length === 0) {
+    await deleteCustomerAttachWith(db, attachKeyOf(k));
+    await deleteSupplierAttachWith(db, attachKeyOf(k));
+  }
 
   // the user audit (D): what was deleted
   if (before) await writeTicketAudit(db, before, "D", auditSavedNote(before), PstrUserID, await resolveServerDate(db, dtpServerDateSent));
@@ -1149,7 +1193,8 @@ const AUDIT_LABELS: Record<string, string> = {
   txtALComAmt: "A/L Com. Amt.", txtALCVat: "A/L C. VAT", txtFopEp: "FOP EP", txtK7: "K7", txtSupplierAmt: "Supplier Amt.",
   txtKbAmt: "KB. Amt.", lkpKbAccount: "KB. Account", txtInvNote: "INV. Note", txtNote: "Note",
   txtRef1: "Ref. 1", txtRef2: "Ref. 2", txtRef3: "Ref. 3", txtRef4: "Ref. 4",
-  txtDoxName: "Attached File", txtAttachNote: "Attach Note", // the Customer Attach popup: one of each for every line (the line no. after #)
+  txtFileName: "Attached File", txtAttachNote: "Attach Note", // the Customer Attach popup: one of each for every line (the line no. after #)
+  txtSupFileName: "Supplier Attached File", txtSupInvType: "Supplier Attach Inv. Type", txtSupAttachNote: "Supplier Attach Note", // the Supplier Attach popup
   lkpLineCustomer: "Customer ID", lkpLineDivision: "Division", txtLineBType: "B.Type", txtLineFare: "Customer Fare",
   txtLineTax: "Customer Tax", txtLineCDAmt: "CD. Amt.", txtLineSChg: "S. Chg.", txtLineVATAmt: "VAT Amt.",
   txtLineSChgV: "S. Chg. V.", txtLineMF: "MF", txtLineInvAmt: "Inv. Amt.", txtLineVATPer: "VAT %",
@@ -1166,9 +1211,12 @@ const AUDIT_SUMMARY_KEYS = [
 
 type AuditView = Record<string, string | number>;
 
+// the audit keys of the two attach popups (Customer: txtFileName#n, txtAttachNote#n; Supplier: txtSupFileName#n, txtSupInvType#n, txtSupAttachNote#n)
+const ATTACH_AUDIT_KEY = /^(txtFileName|txtAttachNote|txtSupFileName|txtSupInvType|txtSupAttachNote)#/;
+
 // the ticket, its refs and its customer line as one list of boxes
 const auditView = (ticket: LoadedTicketSales): AuditView => {
-  const { lines, cnjRows, attachments, PstrCoID: _co, PstrYear: _year, ...boxes } = ticket;
+  const { lines, cnjRows, customerAttachments, supplierAttachments, PstrCoID: _co, PstrYear: _year, ...boxes } = ticket;
   const cnjBoxes: AuditView = {};
   cnjRows.forEach((row, i) => {
     // the first conjunction row has the plain keys; the others a number after the key (CNJ Ticket No. (2) ...)
@@ -1176,9 +1224,15 @@ const auditView = (ticket: LoadedTicketSales): AuditView => {
   });
   // the files of the Customer Attach popup: the file name and the note of each line (the line no. is the number after the key)
   const attachBoxes: AuditView = {};
-  for (const file of attachments) {
-    attachBoxes[`txtDoxName#${file.txtAttachSlNo}`] = file.txtDoxName ?? "";
+  for (const file of customerAttachments) {
+    attachBoxes[`txtFileName#${file.txtAttachSlNo}`] = file.txtFileName;
     if (file.txtNote) attachBoxes[`txtAttachNote#${file.txtAttachSlNo}`] = file.txtNote;
+  }
+  // the files of the Supplier Attach popup: the file name, the Inv. Type and the note of each line
+  for (const file of supplierAttachments) {
+    attachBoxes[`txtSupFileName#${file.txtAttachSlNo}`] = file.txtFileName;
+    if (file.txtInvType) attachBoxes[`txtSupInvType#${file.txtAttachSlNo}`] = file.txtInvType;
+    if (file.txtNote) attachBoxes[`txtSupAttachNote#${file.txtAttachSlNo}`] = file.txtNote;
   }
   return { ...boxes, ...(lines[0] ?? {}), ...cnjBoxes, ...attachBoxes } as AuditView;
 };
@@ -1194,7 +1248,7 @@ const auditLabel = (key: string) => {
 // save / delete: the main boxes
 const auditSavedNote = (ticket: LoadedTicketSales): string => {
   const view = auditView(ticket);
-  const keys = [...AUDIT_SUMMARY_KEYS, ...Object.keys(view).filter((key) => key.startsWith("txtDoxName#") || key.startsWith("txtAttachNote#"))];
+  const keys = [...AUDIT_SUMMARY_KEYS, ...Object.keys(view).filter((key) => ATTACH_AUDIT_KEY.test(key))];
   return joinNote(keys.filter((key) => key in view).map((key) => `${auditLabel(key)} : ${auditShow(key, view[key])}`));
 };
 
@@ -1203,7 +1257,7 @@ const auditChangedNote = (before: LoadedTicketSales, after: LoadedTicketSales): 
   const was = auditView(before);
   const now = auditView(after);
   // a removed file is in `was` only
-  const keys = [...Object.keys(now), ...Object.keys(was).filter((key) => (key.startsWith("txtDoxName#") || key.startsWith("txtAttachNote#")) && !(key in now))];
+  const keys = [...Object.keys(now), ...Object.keys(was).filter((key) => ATTACH_AUDIT_KEY.test(key) && !(key in now))];
   const lines = keys
     .filter((key) => auditShow(key, was[key]) !== auditShow(key, now[key]))
     .map((key) => `${auditLabel(key)} : Changed from ${auditShow(key, was[key])} to ${auditShow(key, now[key])}`);
@@ -1232,24 +1286,84 @@ const writeTicketAudit = (
     dtpServerDate,
   });
 
-/* ------------------------------------------------ ATTACH: DELETE A LINE */
+/* ------------------------------------------------ CUSTOMER ATTACH: SAVE THE LINES */
 
-// The x of the Customer Attach popup: the file line is deleted from the database at once (not with the ticket save), with
-// its user audit row, in one transaction.
-export const deleteTicketSalesAttachLine = async (
+// The Save of the Customer Attach popup of a ticket that is already saved: the lines are written to the database at once (not with
+// the ticket save), with their user audit row (M: what was added / changed), in one transaction. A ticket that is not saved yet has no
+// row to attach to: the procedure refuses it ("The ticket must be saved before its files are attached").
+export const saveTicketSalesCustomerAttach = async (
+  key: { PstrCoID: string; PstrYear: string; lkpBranch: string; lkpTktType: string; txtTktSLNo: string },
+  rawRows: unknown,
+  PstrUserID: string,
+  dtpServerDateSent?: unknown,
+): Promise<void> => {
+  if (!key.PstrCoID || !key.PstrYear || !key.lkpBranch || !key.lkpTktType || !key.txtTktSLNo) throw new ApiError(400, "The ticket is not given");
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const rows = cleanCustomerAttachRows(rawRows);
+    if (!rows || rows.length === 0) throw new ApiError(400, "There is no file to save");
+
+    const dtpServerDate = await resolveServerDate(client, dtpServerDateSent);
+    const was = await fetchCustomerAttachListWith(client, key);
+    await saveCustomerAttachRowsWith(client, key, rows, PstrUserID, dtpServerDate);
+    const now = await fetchCustomerAttachListWith(client, key);
+
+    // the user audit (M): the lines that were added / changed
+    const lines: string[] = [];
+    for (const file of now) {
+      const before = was.find((w) => w.txtAttachSlNo === file.txtAttachSlNo);
+      if ((before?.txtFileName ?? "") !== file.txtFileName) {
+        lines.push(`${auditLabel(`txtFileName#${file.txtAttachSlNo}`)} : Changed from ${before?.txtFileName ?? ""} to ${file.txtFileName}`);
+      }
+      if ((before?.txtNote ?? "") !== (file.txtNote ?? "") && (file.txtNote ?? "") !== "") {
+        lines.push(`${auditLabel(`txtAttachNote#${file.txtAttachSlNo}`)} : Changed from ${before?.txtNote ?? ""} to ${file.txtNote}`);
+      }
+    }
+    await userAuditWith(client, {
+      PstrCoID: key.PstrCoID,
+      PstrYear: key.PstrYear,
+      lkpBranch: key.lkpBranch,
+      Type: key.lkpTktType,
+      txtDocNo: key.txtTktSLNo,
+      screenName: AUDIT_SCREEN,
+      action: "M",
+      PstrUserID,
+      note: joinNote(lines.length > 0 ? lines : ["No field changed"]),
+      dtpServerDate,
+    });
+    await client.query("COMMIT");
+  } catch (error) {
+    try {
+      await client.query("ROLLBACK");
+    } catch {
+      /* ignore */
+    }
+    throw toApiError(error);
+  } finally {
+    client.release();
+  }
+};
+
+/* ------------------------------------------------ CUSTOMER ATTACH: DELETE A LINE */
+
+// The x of the Customer Attach popup: the file line is deleted from the database at once (not with the ticket save), with its
+// user audit row, in one transaction.
+export const deleteTicketSalesCustomerAttachLine = async (
   key: { PstrCoID: string; PstrYear: string; lkpBranch: string; lkpTktType: string; txtTktSLNo: string },
   txtAttachSlNo: number,
   PstrUserID: string,
   dtpServerDateSent?: unknown,
 ): Promise<void> => {
-  if (!key.PstrCoID || !key.lkpBranch || !key.lkpTktType || !key.txtTktSLNo) throw new ApiError(400, "The ticket is not given");
+  if (!key.PstrCoID || !key.PstrYear || !key.lkpBranch || !key.lkpTktType || !key.txtTktSLNo) throw new ApiError(400, "The ticket is not given");
   if (!Number.isInteger(txtAttachSlNo) || txtAttachSlNo < 1) throw new ApiError(400, "Line is not valid");
 
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
     const dtpServerDate = await resolveServerDate(client, dtpServerDateSent);
-    const name = await deleteAttachLineWith(client, key, txtAttachSlNo, PstrUserID, dtpServerDate);
+    const name = await deleteCustomerAttachLineWith(client, key, txtAttachSlNo);
     if (name === null) throw new ApiError(404, "Attachment not found.");
 
     await userAuditWith(client, {
@@ -1261,7 +1375,115 @@ export const deleteTicketSalesAttachLine = async (
       screenName: AUDIT_SCREEN,
       action: "D1",
       PstrUserID,
-      note: `${auditLabel(`txtDoxName#${txtAttachSlNo}`)} : Changed from ${name} to `,
+      note: `${auditLabel(`txtFileName#${txtAttachSlNo}`)} : Changed from ${name} to `,
+      dtpServerDate,
+    });
+    await client.query("COMMIT");
+  } catch (error) {
+    try {
+      await client.query("ROLLBACK");
+    } catch {
+      /* ignore */
+    }
+    throw toApiError(error);
+  } finally {
+    client.release();
+  }
+};
+
+/* ------------------------------------------------ SUPPLIER ATTACH: SAVE THE LINES */
+
+// The Save of the Supplier Attach popup of a ticket that is already saved: the lines are written to the database at once (not with
+// the ticket save), with their user audit row (M: what was added / changed), in one transaction. A ticket that is not saved yet has no
+// row to attach to: the procedure refuses it ("The ticket must be saved before its files are attached").
+export const saveTicketSalesSupplierAttach = async (
+  key: { PstrCoID: string; PstrYear: string; lkpBranch: string; lkpTktType: string; txtTktSLNo: string },
+  rawRows: unknown,
+  PstrUserID: string,
+  dtpServerDateSent?: unknown,
+): Promise<void> => {
+  if (!key.PstrCoID || !key.PstrYear || !key.lkpBranch || !key.lkpTktType || !key.txtTktSLNo) throw new ApiError(400, "The ticket is not given");
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const rows = cleanSupplierAttachRows(rawRows);
+    if (!rows || rows.length === 0) throw new ApiError(400, "There is no file to save");
+
+    const dtpServerDate = await resolveServerDate(client, dtpServerDateSent);
+    const was = await fetchSupplierAttachListWith(client, key);
+    await saveSupplierAttachRowsWith(client, key, rows, PstrUserID, dtpServerDate);
+    const now = await fetchSupplierAttachListWith(client, key);
+
+    // the user audit (M): the lines that were added / changed
+    const lines: string[] = [];
+    for (const file of now) {
+      const before = was.find((w) => w.txtAttachSlNo === file.txtAttachSlNo);
+      if ((before?.txtFileName ?? "") !== file.txtFileName) {
+        lines.push(`${auditLabel(`txtSupFileName#${file.txtAttachSlNo}`)} : Changed from ${before?.txtFileName ?? ""} to ${file.txtFileName}`);
+      }
+      if ((before?.txtInvType ?? "") !== (file.txtInvType ?? "") && (file.txtInvType ?? "") !== "") {
+        lines.push(`${auditLabel(`txtSupInvType#${file.txtAttachSlNo}`)} : Changed from ${before?.txtInvType ?? ""} to ${file.txtInvType}`);
+      }
+      if ((before?.txtNote ?? "") !== (file.txtNote ?? "") && (file.txtNote ?? "") !== "") {
+        lines.push(`${auditLabel(`txtSupAttachNote#${file.txtAttachSlNo}`)} : Changed from ${before?.txtNote ?? ""} to ${file.txtNote}`);
+      }
+    }
+    await userAuditWith(client, {
+      PstrCoID: key.PstrCoID,
+      PstrYear: key.PstrYear,
+      lkpBranch: key.lkpBranch,
+      Type: key.lkpTktType,
+      txtDocNo: key.txtTktSLNo,
+      screenName: AUDIT_SCREEN,
+      action: "M",
+      PstrUserID,
+      note: joinNote(lines.length > 0 ? lines : ["No field changed"]),
+      dtpServerDate,
+    });
+    await client.query("COMMIT");
+  } catch (error) {
+    try {
+      await client.query("ROLLBACK");
+    } catch {
+      /* ignore */
+    }
+    throw toApiError(error);
+  } finally {
+    client.release();
+  }
+};
+
+/* ------------------------------------------------ SUPPLIER ATTACH: DELETE A LINE */
+
+// The x of the Supplier Attach popup: the file line is deleted from the database at once (not with the ticket save), with its
+// user audit row, in one transaction.
+export const deleteTicketSalesSupplierAttachLine = async (
+  key: { PstrCoID: string; PstrYear: string; lkpBranch: string; lkpTktType: string; txtTktSLNo: string },
+  txtAttachSlNo: number,
+  PstrUserID: string,
+  dtpServerDateSent?: unknown,
+): Promise<void> => {
+  if (!key.PstrCoID || !key.PstrYear || !key.lkpBranch || !key.lkpTktType || !key.txtTktSLNo) throw new ApiError(400, "The ticket is not given");
+  if (!Number.isInteger(txtAttachSlNo) || txtAttachSlNo < 1) throw new ApiError(400, "Line is not valid");
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const dtpServerDate = await resolveServerDate(client, dtpServerDateSent);
+    const name = await deleteSupplierAttachLineWith(client, key, txtAttachSlNo);
+    if (name === null) throw new ApiError(404, "Attachment not found.");
+
+    await userAuditWith(client, {
+      PstrCoID: key.PstrCoID,
+      PstrYear: key.PstrYear,
+      lkpBranch: key.lkpBranch,
+      Type: key.lkpTktType,
+      txtDocNo: key.txtTktSLNo,
+      screenName: AUDIT_SCREEN,
+      action: "D1",
+      PstrUserID,
+      note: `${auditLabel(`txtSupFileName#${txtAttachSlNo}`)} : Changed from ${name} to `,
       dtpServerDate,
     });
     await client.query("COMMIT");
