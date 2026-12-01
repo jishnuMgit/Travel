@@ -817,7 +817,7 @@ const CarHeaderGroup: React.FC<PartProps & { onFind: () => void }> = ({
               <FaPlus />       
               </button>        
    </div>
-<Field label="Void :" labelClassName="" className="  absolute right-10 w-[140px] top-28">
+<Field label="Void :" labelClassName="" className="  absolute right-11.5 w-[140px] top-28">
         <Combo
           id="lkpVoid"
           options={yesNoOptions}
@@ -1076,7 +1076,7 @@ const CarSupplierGroup: React.FC<PartProps & { supplierAmt: number }> = ({
             nameOptions={supplierNameOptions}
             value={form.supplier}
             onChange={(v) => set("supplier", v)}
-            idWidth="w-[110px]"
+            idWidth="w-[120px]"
             containerClassName="flex min-w-0 flex-1 items-center gap-1.5"
           />
         </Field>
@@ -1159,7 +1159,7 @@ const CarSupplierGroup: React.FC<PartProps & { supplierAmt: number }> = ({
             nameOptions={supPaymentNameOptions}
             value={form.supPayment}
             onChange={(v) => set("supPayment", v)}
-            idWidth="w-[110px]"
+            idWidth="w-[120px]"
             containerClassName="flex min-w-0 flex-1 items-center gap-1.5"
           />
   </Field>

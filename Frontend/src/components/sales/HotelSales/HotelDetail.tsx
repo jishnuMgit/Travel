@@ -1871,13 +1871,13 @@ const HotelDetail: React.FC<HotelDetailProps> = ({
   };
 
   return (
-    <div className="flex min-h-screen w-full min-w-0 items-start justify-center bg-white px-4 py-4">
+    <div className="flex min-h-screen w-full min-w-0 items-start justify-center bg-white px-3 py-3">
       <div className="min-h-fit w-full max-w-375 bg-white p-0">
         <main className="w-full overflow-hidden border border-gray-400   bg-white">
          <Header Name={title}/>
 
           <LocalizationProvider dateAdapter={AdapterDayjs}>
-          <section className="flex flex-col gap-3 px-3.5 pb-6 pt-3">
+          <section className="flex flex-col gap-3 px-3.5 pb-3 pt-3">
             {/* group 1 */}
             <HotelHeaderGroup
               form={form}
@@ -1911,6 +1911,7 @@ const HotelDetail: React.FC<HotelDetailProps> = ({
               </p>
             )}
             <TicketLinesFields
+                page="hotel"
                 form={detail}
                 set={setDetailField}
                 profitAmt={profitAmt}

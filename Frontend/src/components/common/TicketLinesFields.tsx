@@ -2,9 +2,6 @@ import Select from "react-select";
 import selectComponents from "./selectComponents";
 import { fieldSelectProps } from "./Combo";
 
-
-
-
 type DetailForm = {
   txtRef1: string;
   txtRef2: string;
@@ -22,8 +19,7 @@ type SetDetail = <K extends keyof DetailForm>(
   value: DetailForm[K],
 ) => void;
 
-const inputClass =
-  " w-full min-w-0 input-style";
+const inputClass = " w-full min-w-0 input-style";
 
 const readOnlyClass =
   "h-[30px]  min-w-0 rounded-[4px] border border-[#cfd7df] bg-[#eef1f4] px-2 text-[12px] text-[#24364d] outline-none";
@@ -48,10 +44,6 @@ const formatMoney = (value: number) =>
     maximumFractionDigits: 2,
   });
 
-
-
-
-
 const Field: React.FC<{
   label: string;
   htmlFor?: string;
@@ -69,7 +61,9 @@ const Field: React.FC<{
     <div className="flex min-w-0 flex-1 items-center gap-1.5">{children}</div>
   </div>
 );
+
 const TicketLinesFields: React.FC<{
+  page: string;
   form: DetailForm;
   set: SetDetail;
   profitAmt: number;
@@ -78,9 +72,17 @@ const TicketLinesFields: React.FC<{
   kbAccountOptions?: Option[];
   /** KB. Amt. cannot be typed (Ticket Sales: the customer has no KB account) */
   kbAmtDisabled?: boolean;
-}> = ({ form, set, profitAmt, onAction, kbAccountOptions: kbAccountList, kbAmtDisabled = false }) => (
+}> = ({
+  page,
+  form,
+  set,
+  profitAmt,
+  onAction,
+  kbAccountOptions: kbAccountList,
+  kbAmtDisabled = false,
+}) => (
   <div
-    className={`${panelClass} grid grid-cols-1 items-center gap-x-4 gap-y-2.5 md:grid-cols-2 lg:grid-cols-12`}
+    className={`${panelClass} grid grid-cols-1 items-center gap-x-4  md:grid-cols-2 lg:grid-cols-12 relative h-[155px]`}
   >
     {/* row 1 : Ref. 1 | Ref. 2 | Ref. 3 | Ref. 4 */}
     <Field
@@ -137,44 +139,47 @@ const TicketLinesFields: React.FC<{
     </Field>
 
     {/* row 2 : Post No. + KB. Amt. | KB. Account | Profit Amt. */}
-    <div className="flex min-w-0 items-center gap-3 md:col-span-2 lg:col-span-2">
-     
+    <div className="flex min-w-0 items-center gap-3 md:col-span-2 lg:col-span-2 -mt-4">
       <Field
         label="KB. Amt. :"
         htmlFor="txtKbAmt"
         className="min-w-0 flex-1"
       >
-      <div className="w-[100px]">
+        <div className="w-[100px]">
           <input
-          id="txtKbAmt"
-          inputMode="numeric"
-          value={form.txtKbAmt}
-          readOnly={kbAmtDisabled}
-          tabIndex={kbAmtDisabled ? -1 : undefined}
-          onFocus={(event) => event.target.select()}
-          onChange={(event) => {
-            if (/^\d*\.?\d{0,2}$/.test(event.target.value))
-              set("txtKbAmt", event.target.value);
-          }}
-          className={`${inputClass}  w-[200px] text-right ${kbAmtDisabled ? "!bg-[#eef1f4]" : ""}`}
-        />
-      </div>
+            id="txtKbAmt"
+            inputMode="numeric"
+            value={form.txtKbAmt}
+            readOnly={kbAmtDisabled}
+            tabIndex={kbAmtDisabled ? -1 : undefined}
+            onFocus={(event) => event.target.select()}
+            onChange={(event) => {
+              if (/^\d*\.?\d{0,2}$/.test(event.target.value))
+                set("txtKbAmt", event.target.value);
+            }}
+            className={`${inputClass}  w-[200px] text-right ${kbAmtDisabled ? "!bg-[#eef1f4]" : ""}`}
+          />
+        </div>
       </Field>
     </div>
-    <Field label="KB. Account :" labelClassName={LB} className="lg:col-span-4">
+    <Field label="KB. Account :" labelClassName={LB} className="lg:col-span-4 -mt-4">
       <div className="min-w-0 flex-1">
         <Select
           inputId="lkpKbAccount"
           instanceId="lkpKbAccount"
           components={selectComponents}
           options={kbAccountList ?? kbAccountOptions}
-          value={(kbAccountList ?? kbAccountOptions).find((o) => o.value === form.lkpKbAccount) ?? null}
+          value={
+            (kbAccountList ?? kbAccountOptions).find(
+              (o) => o.value === form.lkpKbAccount,
+            ) ?? null
+          }
           onChange={(option) => set("lkpKbAccount", option?.value ?? null)}
           {...fieldSelectProps}
         />
       </div>
     </Field>
-    <Field label="Profit Amt. :" labelClassName={LC} className="lg:col-span-4">
+    <Field label="Profit Amt. :" labelClassName={LC} className="lg:col-span-4 -mt-4">
       <input
         id="txtProfitAmt"
         readOnly
@@ -183,7 +188,7 @@ const TicketLinesFields: React.FC<{
         className={`${readOnlyClass} text-right w-[20%]`}
       />
     </Field>
-     {/* <Field label="Post No. :" labelClassName={LA} className="min-w-0 md:col-span-2 lg:col-span-2 w-[80%] mr-10">
+    {/* <Field label="Post No. :" labelClassName={LA} className="min-w-0 md:col-span-2 lg:col-span-2 w-[80%] mr-10">
         <input
           id="txtPostNo"
           readOnly
@@ -192,14 +197,18 @@ const TicketLinesFields: React.FC<{
           className={readOnlyClass}
         />
       </Field> */}
-
+      
     {onAction && (
-      <div className="flex flex-col items-stretch justify-center gap-2 md:col-span-2 lg:col-span-2 lg:row-span-2 ml-21">
+      <div
+        className={`flex flex-col items-stretch justify-center gap-1 md:col-span-2 lg:col-span-2 lg:row-span-2  ${
+          page === "hotel" ? "ml-26" : "ml-25"
+        }`}
+      >
         <button
           id="btnCustomerAttach"
           type="button"
           onClick={() => onAction("customerAttach")}
-          className="btn-style min-w-0 text-[12px]  max-w-35"
+          className="btn-style h-[30px] min-w-0 px-2 text-[12px] whitespace-nowrap max-w-30 "
         >
           Cust. Attach
         </button>
@@ -207,19 +216,20 @@ const TicketLinesFields: React.FC<{
           id="btnSupplierAttach"
           type="button"
           onClick={() => onAction("supplierAttach")}
-          className="btn-style h-7.5 min-w-0 px-2 text-[12px] max-w-35"
+          className="btn-style h-[30px] min-w-0 px-2 text-[12px] whitespace-nowrap max-w-30"
         >
           Supp. Attach
         </button>
       </div>
     )}
 
+
     {/* row 3 : INV. Note | Note */}
     <Field
       label="INV. Note :"
       htmlFor="txtInvNote"
       labelClassName={LA}
-      className="lg:col-span-4 -ml-2"
+      className="lg:col-span-4 -ml-2 -mt-10"
     >
       <input
         id="txtInvNote"
@@ -232,17 +242,16 @@ const TicketLinesFields: React.FC<{
       label="Note :"
       htmlFor="txtNote"
       labelClassName={LB}
-      className="md:col-span-2 lg:col-span-6 -ml-2"
+      className="md:col-span-2 lg:col-span-6 -mt-10"
     >
       <input
         id="txtNote"
         value={form.txtNote}
         onChange={(event) => set("txtNote", event.target.value)}
-        className={inputClass}
+        className={`${inputClass} w-[150%]`}
       />
     </Field>
   </div>
 );
 
-
-export default TicketLinesFields
+export default TicketLinesFields;
