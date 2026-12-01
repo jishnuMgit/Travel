@@ -74,12 +74,12 @@ type TicketSalesKey = {
   txtTktSLNo: string | null;
   lkpBranch: string | null;
   txtRevNo?: number;
-  txtSlNo?: number; // Sl. No.: one Ticket No. has a row for each Sl. No. (both tables), so it is part of the key
+  txtSuffix?: number; // Sl. No.: one Ticket No. has a row for each Sl. No. (both tables), so it is part of the key
 };
 
 // the values of the ticket (sp_pageticketsales), in the order of the screen
 type TicketSalesValues = {
-  txtSlNo?: number;
+  txtSuffix?: number;
   lkpAirlineNo?: string | null;
   lkpIATA?: string | null;
   dtpDate?: string | null;
@@ -135,6 +135,7 @@ type TicketSalesValues = {
 
 // the values of the customer line (sp_pageticketsalesb): the grid columns in the order of the screen, then Ref. 1-4
 type TicketSalesBValues = {
+  txtSlNo?: number; // the customer line of the ticket (1, 2, 3 ... in the order of the grid)
   dtpDate?: string | null;
   lkpLineCustomer?: string | null;
   lkpLineDivision?: string | null;
@@ -182,7 +183,7 @@ async function callSpTicketSalesPage(
       p_pstryear           => $3::varchar,
       p_lkptkttype         => $4::varchar,
       p_txttktslno         => $5::varchar,
-      p_txtslno            => $6::smallint,
+      p_txtsuffix            => $6::varchar,
       p_txtrevno           => $7::smallint,
       p_lkpairlineno       => $8::varchar,
       p_lkpbranch          => $9::varchar,
@@ -247,7 +248,7 @@ async function callSpTicketSalesPage(
       p.PstrYear,
       p.lkpTktType ?? null,
       p.txtTktSLNo ?? null,
-      p.txtSlNo ?? 1,
+      p.txtSuffix ?? 1,
       p.txtRevNo ?? 0,
       p.lkpAirlineNo ?? null,
       p.lkpBranch ?? null,
@@ -347,8 +348,9 @@ async function callSpTicketSalesBPage(
       p_txtref4          => $29::varchar,
       p_pstruserid       => $30::varchar,
       p_result_cursor    => $31::refcursor,
-      p_txtslno          => $32::smallint,
-      p_dtpserverdate    => $33::timestamp
+      p_txtsuffix          => $32::varchar,
+      p_dtpserverdate    => $33::timestamp,
+      p_txtslno        => $34::smallint
     )
     `,
     [
@@ -383,8 +385,9 @@ async function callSpTicketSalesBPage(
       p.txtRef4 ?? null,
       p.PstrUserID ?? null,
       p.cursorName ?? newCursorName("cur_ticketsalesb"),
-      p.txtSlNo ?? 1,
+      p.txtSuffix ?? 1,
       p.dtpServerDate ?? null,
+      p.txtSlNo ?? 1,
     ],
   );
 }
@@ -410,7 +413,7 @@ async function callSpTicketSalesCnjPage(
       p_pstryear       => $3::varchar,
       p_lkptkttype     => $4::varchar,
       p_txttktslno     => $5::varchar,
-      p_txtslno        => $6::smallint,
+      p_txtsuffix        => $6::varchar,
       p_txtrevno       => $7::smallint,
       p_lkpbranch      => $8::varchar,
       p_txtcnjtktslno  => $9::varchar,
@@ -426,7 +429,7 @@ async function callSpTicketSalesCnjPage(
       p.PstrYear,
       p.lkpTktType ?? null,
       p.txtTktSLNo ?? null,
-      p.txtSlNo ?? 1,
+      p.txtSuffix ?? 1,
       p.txtRevNo ?? 0,
       p.lkpBranch ?? null,
       p.txtCnjTktSlNo ?? null,
@@ -498,18 +501,20 @@ const dateOrNull = (value: unknown, label: string): string | null => {
 const checkRequiredReferences = async (
   db: Db,
   PstrCoID: string,
-  customerId: string | null | undefined,
-  refs: { txtRef1?: string | null; txtRef2?: string | null; txtRef3?: string | null; txtRef4?: string | null },
+  customerLines: TicketSalesBValues[],
 ): Promise<void> => {
-  if (!customerId) return;
+  const ids = [...new Set(customerLines.map((line) => line.lkpLineCustomer).filter((id): id is string => !!id))];
+  if (ids.length === 0) return;
   const result = await db.query(
-    `SELECT frefno1, frefno2, frefno3, frefno4 FROM dbo.tblaccountcs WHERE fcoid = $1 AND fcsaccountid = $2`,
-    [PstrCoID, customerId],
+    `SELECT bool_or(frefno1) AS frefno1, bool_or(frefno2) AS frefno2, bool_or(frefno3) AS frefno3, bool_or(frefno4) AS frefno4
+       FROM dbo.tblaccountcs WHERE fcoid = $1 AND fcsaccountid = ANY($2::varchar[])`,
+    [PstrCoID, ids],
   );
-  const needed = result.rows[0];
+  const needed = result.rows[0]; // a Ref. is needed when ANY customer of the ticket has it ticked
   if (!needed) return;
 
-  const values = [refs.txtRef1, refs.txtRef2, refs.txtRef3, refs.txtRef4];
+  const first = customerLines[0];
+  const values = [first.txtRef1, first.txtRef2, first.txtRef3, first.txtRef4];
   for (let i = 0; i < 4; i++) {
     if (needed[`frefno${i + 1}`] === true && !(values[i] ?? "").trim()) {
       throw new ApiError(400, `Please input 'Ref. ${i + 1}' (Enter NIL or NA if there is none)`);
@@ -526,14 +531,10 @@ const cleanTicketSales = (payload: SaveTicketSalesPayload) => {
   if (PstrCoID.length > 3) throw new ApiError(400, "Company can be 3 characters at most");
   if (PstrYear.length > 4) throw new ApiError(400, "Year can be 4 characters at most");
 
-  // one customer line: the table has one row per ticket
+  // the customer lines: one row of the table for each filled line of the grid (numbered 1, 2, 3 ... in the order of the grid)
   const lines = (Array.isArray(payload.lines) ? payload.lines : []) as Bag[];
   const filled = lines.filter((line) => text(line.lkpLineCustomer) !== "");
   if (filled.length === 0) throw new ApiError(400, "Please select 'Customer'");
-  if (filled.length > 1) {
-    throw new ApiError(400, "Only one customer line can be saved for a ticket");
-  }
-  const line = filled[0];
 
   const dtpDate = dateOrNull(payload.dtpDate, "Date");
 
@@ -547,15 +548,15 @@ const cleanTicketSales = (payload: SaveTicketSalesPayload) => {
   };
 
   // Sl. No. (fSlNo, a tinyint): empty = 1
-  const slNoText = text(payload.txtSlNo);
-  const txtSlNo = slNoText === "" ? 1 : Number(slNoText);
-  if (!Number.isInteger(txtSlNo) || txtSlNo < 1 || txtSlNo > 255) {
+  const slNoText = text(payload.txtSuffix);
+  const txtSuffix = slNoText === "" ? 1 : Number(slNoText);
+  if (!Number.isInteger(txtSuffix) || txtSuffix < 1 || txtSuffix > 255) {
     throw new ApiError(400, "Sl. No. must be a whole number from 1 to 255");
   }
-  key.txtSlNo = txtSlNo;
+  key.txtSuffix = txtSuffix;
 
   const ticket: TicketSalesValues = {
-    txtSlNo,
+    txtSuffix,
     lkpAirlineNo: textOrNull(payload.lkpAirlineNo, 3, "Airline"),
     lkpIATA: textOrNull(payload.lkpIATA, 8, "IATA"),
     dtpDate,
@@ -609,7 +610,8 @@ const cleanTicketSales = (payload: SaveTicketSalesPayload) => {
     txtNote: textOrNull(payload.txtNote, 100, "Note"),
   };
 
-  const customerLine: TicketSalesBValues = {
+  const customerLines: TicketSalesBValues[] = filled.map((line, index): TicketSalesBValues => ({
+    txtSlNo: index + 1,
     dtpDate,
     lkpLineCustomer: textOrNull(line.lkpLineCustomer, 12, "Customer"),
     lkpLineDivision: textOrNull(line.lkpLineDivision, 4, "Division"),
@@ -632,7 +634,7 @@ const cleanTicketSales = (payload: SaveTicketSalesPayload) => {
     txtRef2: textOrNull(payload.txtRef2, 30, "Ref. 2"),
     txtRef3: textOrNull(payload.txtRef3, 30, "Ref. 3"),
     txtRef4: textOrNull(payload.txtRef4, 30, "Ref. 4"),
-  };
+  }));
 
   const saved: SavedTicketSales = {
     PstrCoID,
@@ -682,7 +684,7 @@ const cleanTicketSales = (payload: SaveTicketSalesPayload) => {
     }
   }
 
-  return { key, ticket, customerLine, cnj, saved };
+  return { key, ticket, customerLines, cnj, saved };
 };
 
 // the ticket the attached files belong to (the Ticket Type + Ticket No. of the branch)
@@ -692,6 +694,7 @@ const attachKeyOf = (key: TicketSalesKey): AttachKey => ({
   lkpBranch: key.lkpBranch ?? "",
   lkpTktType: key.lkpTktType ?? "",
   txtTktSLNo: key.txtTktSLNo ?? "",
+  txtSuffix: key.txtSuffix ?? 1,
 });
 
 // the key of a save / modify as the key of a load (the ticket type and no. are checked by cleanTicketSales)
@@ -701,7 +704,7 @@ const loadKeyOf = (key: TicketSalesKey) => ({
   lkpTktType: key.lkpTktType ?? "",
   txtTktSLNo: key.txtTktSLNo ?? "",
   lkpBranch: key.lkpBranch,
-  txtSlNo: key.txtSlNo,
+  txtSuffix: key.txtSuffix,
 });
 
 /* ---------------------------------------------------------------- SAVE */
@@ -712,8 +715,8 @@ export const saveTicketSalesWith = async (
   payload: SaveTicketSalesPayload,
   PstrUserID: string,
 ): Promise<SavedTicketSales> => {
-  const { key, ticket, customerLine, cnj, saved } = cleanTicketSales(payload);
-  await checkRequiredReferences(db, key.PstrCoID, customerLine.lkpLineCustomer, customerLine);
+  const { key, ticket, customerLines, cnj, saved } = cleanTicketSales(payload);
+  await checkRequiredReferences(db, key.PstrCoID, customerLines);
 
   // the time of the save: the page's server date (checked: "YYYY-MM-DD HH:mm:ss", within 5 minutes of the server's clock), else
   // the server's own; the same time goes on the ticket, its line and the user audit
@@ -721,7 +724,7 @@ export const saveTicketSalesWith = async (
 
   // 1) the ticket, 2) its customer line (it needs the ticket), 3) its conjunction ticket (CNJ. = Yes)
   await callSpTicketSalesPage(db, { strmode: "S", ...key, ...ticket, PstrUserID, dtpServerDate });
-  await callSpTicketSalesBPage(db, { strmode: "S", ...key, ...customerLine, PstrUserID, dtpServerDate });
+  for (const line of customerLines) await callSpTicketSalesBPage(db, { strmode: "S", ...key, ...line, PstrUserID, dtpServerDate });
   for (const row of cnj) await callSpTicketSalesCnjPage(db, { strmode: "S", ...key, ...row });
 
   // 4) the files of the Customer Attach popup (saved with the ticket; none when the popup was not used)
@@ -781,8 +784,8 @@ export const modifyTicketSalesWith = async (
   payload: SaveTicketSalesPayload,
   PstrUserID: string,
 ): Promise<SavedTicketSales> => {
-  const { key, ticket, customerLine, cnj, saved } = cleanTicketSales(payload);
-  await checkRequiredReferences(db, key.PstrCoID, customerLine.lkpLineCustomer, customerLine);
+  const { key, ticket, customerLines, cnj, saved } = cleanTicketSales(payload);
+  await checkRequiredReferences(db, key.PstrCoID, customerLines);
 
   // the ticket as it was, for the audit note (a ticket that is not saved is refused by the procedure below)
   const before = await fetchTicketSalesWith(db, loadKeyOf(key));
@@ -790,7 +793,20 @@ export const modifyTicketSalesWith = async (
   const dtpServerDate = await resolveServerDate(db, payload.dtpServerDate); // the page's server date, as in the save
 
   await callSpTicketSalesPage(db, { strmode: "M", ...key, ...ticket, PstrUserID, dtpServerDate });
-  await callSpTicketSalesBPage(db, { strmode: "M", ...key, ...customerLine, PstrUserID, dtpServerDate });
+  // a line that is saved already is modified, a new one is saved, a saved line the grid does not have any more is deleted
+  // (matched by the line number: 1, 2, 3 ... in the order of the grid)
+  const savedLines = await db.query(
+    `SELECT fslno FROM dbo.tblticketsalesb
+      WHERE fcoid = $1 AND fyear = $2 AND fbrid = $3 AND ftickettypeid = $4 AND fticketslno = $5 AND fsuffix = $6 AND frevno = 0`,
+    [key.PstrCoID, key.PstrYear, key.lkpBranch, key.lkpTktType, key.txtTktSLNo, key.txtSuffix ?? 1],
+  );
+  const savedNos = new Set<number>(savedLines.rows.map((r) => Number(r.fslno)));
+  for (const line of customerLines) {
+    await callSpTicketSalesBPage(db, { strmode: savedNos.has(line.txtSlNo ?? 1) ? "M" : "S", ...key, ...line, PstrUserID, dtpServerDate });
+  }
+  for (const no of savedNos) {
+    if (no > customerLines.length) await callSpTicketSalesBPage(db, { strmode: "D1", ...key, txtSlNo: no, PstrUserID, dtpServerDate });
+  }
 
   // the conjunction ticket is replaced: the old one is deleted, the new one (CNJ. = Yes) is saved
   await callSpTicketSalesCnjPage(db, { strmode: "D", ...key });
@@ -840,7 +856,7 @@ export type LoadTicketSalesKey = {
   lkpTktType: string;
   txtTktSLNo: string;
   lkpBranch?: string | null; // the branch of the screen: when the ticket was saved in another branch, that branch is used
-  txtSlNo?: number | string | null; // the Sl. No. to show / delete: empty = the first one saved
+  txtSuffix?: number | string | null; // the Sl. No. to show / delete: empty = the first one saved
 };
 
 // Sl. No. of a load / delete: empty = null (the first one), else a whole number from 1 to 255
@@ -848,7 +864,7 @@ const slNoOrNull = (value: unknown): number | null => {
   const t = text(value === null || value === undefined ? "" : String(value));
   if (t === "") return null;
   const n = Number(t);
-  if (!Number.isInteger(n) || n < 1 || n > 255) throw new ApiError(400, "Sl. No. must be a whole number from 1 to 255");
+  if (!Number.isInteger(n) || n < 1 || n > 99) throw new ApiError(400, "Sl. No. must be a whole number from 1 to 99");
   return n;
 };
 
@@ -876,7 +892,7 @@ const toScreenDate = (value: unknown): string => {
 const mapTicketRow = (r: Bag) => ({
   lkpTktType: toText(r.ftickettypeid),
   txtTktSLNo: toText(r.fticketslno),
-  txtSlNo: toNumber(r.fslno),
+  txtSuffix: toNumber(r.fsuffix),
   lkpAirlineNo: toText(r.fairlineno),
   lkpBranch: toText(r.fbrid),
   lkpIATA: toText(r.fiatacode),
@@ -994,7 +1010,7 @@ export const fetchTicketSalesWith = async (
   const lkpTktType = textOrNull(key.lkpTktType, 4, "Ticket Type");
   const txtTktSLNo = textOrNull(key.txtTktSLNo, 12, "Ticket No.");
   const given = textOrNull(key.lkpBranch, 3, "Branch");
-  const givenSlNo = slNoOrNull(key.txtSlNo);
+  const givenSlNo = slNoOrNull(key.txtSuffix);
 
   if (!lkpTktType) throw new ApiError(400, "Please select 'Ticket Type'");
   if (!txtTktSLNo) throw new ApiError(400, "Please enter 'Ticket No.'");
@@ -1002,19 +1018,19 @@ export const fetchTicketSalesWith = async (
   // the ticket can be in any branch: the branch of the screen first, else the branch it was saved in;
   // a Ticket No. can have several Sl. Nos: the one asked for, else the first one saved
   const found = await db.query(
-    `SELECT fbrid, fslno
+    `SELECT fbrid, fsuffix
        FROM dbo.tblticketsales
       WHERE fcoid = $1 AND ftickettypeid = $2 AND fticketslno = $3
-        AND ($4::smallint IS NULL OR fslno = $4::smallint)
-      ORDER BY fslno, fbrid`, // the year is not needed to get a ticket (the procedures give the newest year first)
+        AND ($4::varchar IS NULL OR fsuffix = $4::varchar)
+      ORDER BY length(fsuffix), fsuffix, fbrid`, // the year is not needed to get a ticket (the procedures give the newest year first)
     [PstrCoID, lkpTktType, txtTktSLNo, givenSlNo],
   );
   if (found.rows.length === 0) return null;
 
-  const txtSlNo = Number(found.rows[0].fslno);
-  const branches = found.rows.filter((row) => Number(row.fslno) === txtSlNo).map((row) => String(row.fbrid));
+  const txtSuffix = Number(found.rows[0].fsuffix);
+  const branches = found.rows.filter((row) => Number(row.fsuffix) === txtSuffix).map((row) => String(row.fbrid));
   const lkpBranch = given && branches.includes(given) ? given : branches[0];
-  const k = { PstrCoID, PstrYear, lkpTktType, txtTktSLNo, lkpBranch, txtSlNo };
+  const k = { PstrCoID, PstrYear, lkpTktType, txtTktSLNo, lkpBranch, txtSuffix };
 
   const ticketCursor = newCursorName("cur_ticketsales");
   await callSpTicketSalesPage(db, { strmode: "G", ...k, cursorName: ticketCursor });
@@ -1029,8 +1045,8 @@ export const fetchTicketSalesWith = async (
   await callSpTicketSalesCnjPage(db, { strmode: "G", ...k, cursorName: cnjCursor });
   const cnjRows = await db.query(`FETCH ALL FROM "${cnjCursor}"`);
 
-  const customerAttachments = await fetchCustomerAttachListWith(db, { PstrCoID, PstrYear, lkpBranch, lkpTktType, txtTktSLNo });
-  const supplierAttachments = await fetchSupplierAttachListWith(db, { PstrCoID, PstrYear, lkpBranch, lkpTktType, txtTktSLNo });
+  const customerAttachments = await fetchCustomerAttachListWith(db, { PstrCoID, PstrYear, lkpBranch, lkpTktType, txtTktSLNo, txtSuffix });
+  const supplierAttachments = await fetchSupplierAttachListWith(db, { PstrCoID, PstrYear, lkpBranch, lkpTktType, txtTktSLNo, txtSuffix });
 
   return {
     PstrCoID,
@@ -1088,23 +1104,23 @@ export const deleteTicketSalesWith = async (
   const lkpTktType = textOrNull(key.lkpTktType, 4, "Ticket Type");
   const txtTktSLNo = textOrNull(key.txtTktSLNo, 12, "Ticket No.");
   const given = textOrNull(key.lkpBranch, 3, "Branch");
-  const givenSlNo = slNoOrNull(key.txtSlNo);
+  const givenSlNo = slNoOrNull(key.txtSuffix);
 
   if (!lkpTktType) throw new ApiError(400, "Please select a 'Ticket Type'");
   if (!txtTktSLNo) throw new ApiError(400, "Please input 'Ticket No.'");
 
   const found = await db.query(
-    `SELECT t.fbrid, t.fslno,
+    `SELECT t.fbrid, t.fsuffix,
             COALESCE(t.fpost, false) AS fpost,
             COALESCE((SELECT bool_or(COALESCE(b.finvoiced, false))
                         FROM dbo.tblticketsalesb AS b
                        WHERE b.fcoid = t.fcoid AND b.fyear = t.fyear AND b.fbrid = t.fbrid
-                         AND b.ftickettypeid = t.ftickettypeid AND b.fticketslno = t.fticketslno AND b.fslno = t.fslno
+                         AND b.ftickettypeid = t.ftickettypeid AND b.fticketslno = t.fticketslno AND b.fsuffix = t.fsuffix
                          AND b.frevno = t.frevno), false) AS finvoiced
        FROM dbo.tblticketsales AS t
       WHERE t.fcoid = $1 AND t.fyear = $2 AND t.ftickettypeid = $3 AND t.fticketslno = $4
-        AND ($5::smallint IS NULL OR t.fslno = $5::smallint)
-      ORDER BY t.fslno, t.fbrid`,
+        AND ($5::varchar IS NULL OR t.fsuffix = $5::varchar)
+      ORDER BY length(t.fsuffix), t.fsuffix, t.fbrid`,
     [PstrCoID, PstrYear, lkpTktType, txtTktSLNo, givenSlNo],
   );
   if (found.rows.length === 0) {
@@ -1112,10 +1128,10 @@ export const deleteTicketSalesWith = async (
   }
 
   // the Sl. No. asked for, else the first one; then the branch of the screen first, else the branch it was saved in
-  const slNoRows = found.rows.filter((r) => Number(r.fslno) === Number(found.rows[0].fslno));
+  const slNoRows = found.rows.filter((r) => Number(r.fsuffix) === Number(found.rows[0].fsuffix));
   const row = slNoRows.find((r) => String(r.fbrid) === given) ?? slNoRows[0];
   const lkpBranch = String(row.fbrid);
-  const txtSlNo = Number(row.fslno);
+  const txtSuffix = Number(row.fsuffix);
 
   if (row.finvoiced === true) {
     throw new ApiError(400, `Ticket ${lkpTktType}-${txtTktSLNo} is invoiced and cannot be deleted`);
@@ -1124,7 +1140,7 @@ export const deleteTicketSalesWith = async (
     throw new ApiError(400, `Ticket ${lkpTktType}-${txtTktSLNo} is posted and cannot be deleted`);
   }
 
-  const k = { PstrCoID, PstrYear, lkpTktType, txtTktSLNo, lkpBranch, txtSlNo };
+  const k = { PstrCoID, PstrYear, lkpTktType, txtTktSLNo, lkpBranch, txtSuffix };
 
   // the ticket as it was, for the audit note
   const before = await fetchTicketSalesWith(db, k);
@@ -1133,15 +1149,9 @@ export const deleteTicketSalesWith = async (
   await callSpTicketSalesBPage(db, { strmode: "D", ...k });
   await callSpTicketSalesPage(db, { strmode: "D", ...k });
 
-  // the files of the ticket go with its LAST Sl. No. (all the Sl. Nos of a Ticket No. share them)
-  const remaining = await db.query(
-    `SELECT 1 FROM dbo.tblticketsales WHERE fcoid = $1 AND fbrid = $2 AND ftickettypeid = $3 AND fticketslno = $4 LIMIT 1`,
-    [PstrCoID, lkpBranch, lkpTktType, txtTktSLNo],
-  );
-  if (remaining.rows.length === 0) {
-    await deleteCustomerAttachWith(db, attachKeyOf(k));
-    await deleteSupplierAttachWith(db, attachKeyOf(k));
-  }
+  // the files of the ticket (of this Sl. No.) go with it
+  await deleteCustomerAttachWith(db, attachKeyOf(k));
+  await deleteSupplierAttachWith(db, attachKeyOf(k));
 
   // the user audit (D): what was deleted
   if (before) await writeTicketAudit(db, before, "D", auditSavedNote(before), PstrUserID, await resolveServerDate(db, dtpServerDateSent));
@@ -1181,7 +1191,7 @@ const AUDIT_SCREEN = "Ticket Sales";
 
 // the labels of the screen, by element id
 const AUDIT_LABELS: Record<string, string> = {
-  lkpTktType: "Ticket Type", txtTktSLNo: "Ticket No.", txtSlNo: "Sl. No.", lkpAirlineNo: "Airline No.", lkpBranch: "Branch",
+  lkpTktType: "Ticket Type", txtTktSLNo: "Ticket No.", txtSuffix: "Sl. No.", lkpAirlineNo: "Airline No.", lkpBranch: "Branch",
   lkpIATA: "IATA", dtpDate: "Date", dtpBSPDate: "BSP Date", dtpFlightDate: "Flight Date", dtpReturnDate: "Return Date",
   txtPNRNo: "PNR No.", lkpDI: "D/I", lkpSupplier: "Supplier", lkpPaySupplierID: "Sup. Payment", txtPaxName: "Pax Name",
   lkpStaffID: "Staff", txtBookingGDSLogin: "Booking GDS Login", lkpPaxType: "Pax Type", txtPaxNameId: "Pax ID", lkpVoid: "Void",
@@ -1205,7 +1215,7 @@ const AUDIT_LABELS: Record<string, string> = {
 
 // what a save / delete note lists (the main boxes), in the order of the screen
 const AUDIT_SUMMARY_KEYS = [
-  "lkpTktType", "txtTktSLNo", "txtSlNo", "lkpBranch", "lkpAirlineNo", "dtpDate", "lkpSupplier", "txtPaxName", "lkpDI",
+  "lkpTktType", "txtTktSLNo", "txtSuffix", "lkpBranch", "lkpAirlineNo", "dtpDate", "lkpSupplier", "txtPaxName", "lkpDI",
   "txtGFare", "txtSFare", "txtTax", "txtK7", "txtSupplierAmt", "lkpLineCustomer", "txtLineInvAmt",
 ];
 
@@ -1225,20 +1235,25 @@ const auditView = (ticket: LoadedTicketSales): AuditView => {
   // the files of the Customer Attach popup: the file name and the note of each line (the line no. is the number after the key)
   const attachBoxes: AuditView = {};
   for (const file of customerAttachments) {
-    attachBoxes[`txtFileName#${file.txtAttachSlNo}`] = file.txtFileName;
-    if (file.txtNote) attachBoxes[`txtAttachNote#${file.txtAttachSlNo}`] = file.txtNote;
+    attachBoxes[`txtFileName#${file.txtSlNo}`] = file.txtFileName;
+    if (file.txtNote) attachBoxes[`txtAttachNote#${file.txtSlNo}`] = file.txtNote;
   }
   // the files of the Supplier Attach popup: the file name, the Inv. Type and the note of each line
   for (const file of supplierAttachments) {
-    attachBoxes[`txtSupFileName#${file.txtAttachSlNo}`] = file.txtFileName;
-    if (file.txtInvType) attachBoxes[`txtSupInvType#${file.txtAttachSlNo}`] = file.txtInvType;
-    if (file.txtNote) attachBoxes[`txtSupAttachNote#${file.txtAttachSlNo}`] = file.txtNote;
+    attachBoxes[`txtSupFileName#${file.txtSlNo}`] = file.txtFileName;
+    if (file.txtInvType) attachBoxes[`txtSupInvType#${file.txtSlNo}`] = file.txtInvType;
+    if (file.txtNote) attachBoxes[`txtSupAttachNote#${file.txtSlNo}`] = file.txtNote;
   }
-  return { ...boxes, ...(lines[0] ?? {}), ...cnjBoxes, ...attachBoxes } as AuditView;
+  // the other customer lines: a number after the key (Customer ID#2, Inv. Amt.#2 ...)
+  const lineBoxes: AuditView = {};
+  lines.slice(1).forEach((line, i) => {
+    for (const [key, value] of Object.entries(line)) lineBoxes[`${key}#${i + 2}`] = value as string | number;
+  });
+  return { ...boxes, ...(lines[0] ?? {}), ...lineBoxes, ...cnjBoxes, ...attachBoxes } as AuditView;
 };
 
 const auditShow = (key: string, value: string | number | undefined): string =>
-  typeof value === "number" ? (key === "txtSlNo" ? String(value) : value.toFixed(2)) : String(value ?? "");
+  typeof value === "number" ? (key === "txtSuffix" ? String(value) : value.toFixed(2)) : String(value ?? "");
 
 const auditLabel = (key: string) => {
   const [base, nth] = key.split("#");
@@ -1292,7 +1307,7 @@ const writeTicketAudit = (
 // the ticket save), with their user audit row (M: what was added / changed), in one transaction. A ticket that is not saved yet has no
 // row to attach to: the procedure refuses it ("The ticket must be saved before its files are attached").
 export const saveTicketSalesCustomerAttach = async (
-  key: { PstrCoID: string; PstrYear: string; lkpBranch: string; lkpTktType: string; txtTktSLNo: string },
+  key: { PstrCoID: string; PstrYear: string; lkpBranch: string; lkpTktType: string; txtTktSLNo: string; txtSuffix: number },
   rawRows: unknown,
   PstrUserID: string,
   dtpServerDateSent?: unknown,
@@ -1313,12 +1328,12 @@ export const saveTicketSalesCustomerAttach = async (
     // the user audit (M): the lines that were added / changed
     const lines: string[] = [];
     for (const file of now) {
-      const before = was.find((w) => w.txtAttachSlNo === file.txtAttachSlNo);
+      const before = was.find((w) => w.txtSlNo === file.txtSlNo);
       if ((before?.txtFileName ?? "") !== file.txtFileName) {
-        lines.push(`${auditLabel(`txtFileName#${file.txtAttachSlNo}`)} : Changed from ${before?.txtFileName ?? ""} to ${file.txtFileName}`);
+        lines.push(`${auditLabel(`txtFileName#${file.txtSlNo}`)} : Changed from ${before?.txtFileName ?? ""} to ${file.txtFileName}`);
       }
       if ((before?.txtNote ?? "") !== (file.txtNote ?? "") && (file.txtNote ?? "") !== "") {
-        lines.push(`${auditLabel(`txtAttachNote#${file.txtAttachSlNo}`)} : Changed from ${before?.txtNote ?? ""} to ${file.txtNote}`);
+        lines.push(`${auditLabel(`txtAttachNote#${file.txtSlNo}`)} : Changed from ${before?.txtNote ?? ""} to ${file.txtNote}`);
       }
     }
     await userAuditWith(client, {
@@ -1351,19 +1366,19 @@ export const saveTicketSalesCustomerAttach = async (
 // The x of the Customer Attach popup: the file line is deleted from the database at once (not with the ticket save), with its
 // user audit row, in one transaction.
 export const deleteTicketSalesCustomerAttachLine = async (
-  key: { PstrCoID: string; PstrYear: string; lkpBranch: string; lkpTktType: string; txtTktSLNo: string },
-  txtAttachSlNo: number,
+  key: { PstrCoID: string; PstrYear: string; lkpBranch: string; lkpTktType: string; txtTktSLNo: string; txtSuffix: number },
+  txtSlNo: number,
   PstrUserID: string,
   dtpServerDateSent?: unknown,
 ): Promise<void> => {
   if (!key.PstrCoID || !key.PstrYear || !key.lkpBranch || !key.lkpTktType || !key.txtTktSLNo) throw new ApiError(400, "The ticket is not given");
-  if (!Number.isInteger(txtAttachSlNo) || txtAttachSlNo < 1) throw new ApiError(400, "Line is not valid");
+  if (!Number.isInteger(txtSlNo) || txtSlNo < 1) throw new ApiError(400, "Line is not valid");
 
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
     const dtpServerDate = await resolveServerDate(client, dtpServerDateSent);
-    const name = await deleteCustomerAttachLineWith(client, key, txtAttachSlNo);
+    const name = await deleteCustomerAttachLineWith(client, key, txtSlNo);
     if (name === null) throw new ApiError(404, "Attachment not found.");
 
     await userAuditWith(client, {
@@ -1375,7 +1390,7 @@ export const deleteTicketSalesCustomerAttachLine = async (
       screenName: AUDIT_SCREEN,
       action: "D1",
       PstrUserID,
-      note: `${auditLabel(`txtFileName#${txtAttachSlNo}`)} : Changed from ${name} to `,
+      note: `${auditLabel(`txtFileName#${txtSlNo}`)} : Changed from ${name} to `,
       dtpServerDate,
     });
     await client.query("COMMIT");
@@ -1397,7 +1412,7 @@ export const deleteTicketSalesCustomerAttachLine = async (
 // the ticket save), with their user audit row (M: what was added / changed), in one transaction. A ticket that is not saved yet has no
 // row to attach to: the procedure refuses it ("The ticket must be saved before its files are attached").
 export const saveTicketSalesSupplierAttach = async (
-  key: { PstrCoID: string; PstrYear: string; lkpBranch: string; lkpTktType: string; txtTktSLNo: string },
+  key: { PstrCoID: string; PstrYear: string; lkpBranch: string; lkpTktType: string; txtTktSLNo: string; txtSuffix: number },
   rawRows: unknown,
   PstrUserID: string,
   dtpServerDateSent?: unknown,
@@ -1418,15 +1433,15 @@ export const saveTicketSalesSupplierAttach = async (
     // the user audit (M): the lines that were added / changed
     const lines: string[] = [];
     for (const file of now) {
-      const before = was.find((w) => w.txtAttachSlNo === file.txtAttachSlNo);
+      const before = was.find((w) => w.txtSlNo === file.txtSlNo);
       if ((before?.txtFileName ?? "") !== file.txtFileName) {
-        lines.push(`${auditLabel(`txtSupFileName#${file.txtAttachSlNo}`)} : Changed from ${before?.txtFileName ?? ""} to ${file.txtFileName}`);
+        lines.push(`${auditLabel(`txtSupFileName#${file.txtSlNo}`)} : Changed from ${before?.txtFileName ?? ""} to ${file.txtFileName}`);
       }
       if ((before?.txtInvType ?? "") !== (file.txtInvType ?? "") && (file.txtInvType ?? "") !== "") {
-        lines.push(`${auditLabel(`txtSupInvType#${file.txtAttachSlNo}`)} : Changed from ${before?.txtInvType ?? ""} to ${file.txtInvType}`);
+        lines.push(`${auditLabel(`txtSupInvType#${file.txtSlNo}`)} : Changed from ${before?.txtInvType ?? ""} to ${file.txtInvType}`);
       }
       if ((before?.txtNote ?? "") !== (file.txtNote ?? "") && (file.txtNote ?? "") !== "") {
-        lines.push(`${auditLabel(`txtSupAttachNote#${file.txtAttachSlNo}`)} : Changed from ${before?.txtNote ?? ""} to ${file.txtNote}`);
+        lines.push(`${auditLabel(`txtSupAttachNote#${file.txtSlNo}`)} : Changed from ${before?.txtNote ?? ""} to ${file.txtNote}`);
       }
     }
     await userAuditWith(client, {
@@ -1459,19 +1474,19 @@ export const saveTicketSalesSupplierAttach = async (
 // The x of the Supplier Attach popup: the file line is deleted from the database at once (not with the ticket save), with its
 // user audit row, in one transaction.
 export const deleteTicketSalesSupplierAttachLine = async (
-  key: { PstrCoID: string; PstrYear: string; lkpBranch: string; lkpTktType: string; txtTktSLNo: string },
-  txtAttachSlNo: number,
+  key: { PstrCoID: string; PstrYear: string; lkpBranch: string; lkpTktType: string; txtTktSLNo: string; txtSuffix: number },
+  txtSlNo: number,
   PstrUserID: string,
   dtpServerDateSent?: unknown,
 ): Promise<void> => {
   if (!key.PstrCoID || !key.PstrYear || !key.lkpBranch || !key.lkpTktType || !key.txtTktSLNo) throw new ApiError(400, "The ticket is not given");
-  if (!Number.isInteger(txtAttachSlNo) || txtAttachSlNo < 1) throw new ApiError(400, "Line is not valid");
+  if (!Number.isInteger(txtSlNo) || txtSlNo < 1) throw new ApiError(400, "Line is not valid");
 
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
     const dtpServerDate = await resolveServerDate(client, dtpServerDateSent);
-    const name = await deleteSupplierAttachLineWith(client, key, txtAttachSlNo);
+    const name = await deleteSupplierAttachLineWith(client, key, txtSlNo);
     if (name === null) throw new ApiError(404, "Attachment not found.");
 
     await userAuditWith(client, {
@@ -1483,7 +1498,7 @@ export const deleteTicketSalesSupplierAttachLine = async (
       screenName: AUDIT_SCREEN,
       action: "D1",
       PstrUserID,
-      note: `${auditLabel(`txtSupFileName#${txtAttachSlNo}`)} : Changed from ${name} to `,
+      note: `${auditLabel(`txtSupFileName#${txtSlNo}`)} : Changed from ${name} to `,
       dtpServerDate,
     });
     await client.query("COMMIT");
@@ -1505,7 +1520,7 @@ export const deleteTicketSalesSupplierAttachLine = async (
 // modify), with its user audit row, in one transaction. The procedure deletes ALL the conjunction rows of a ticket (mode D), so
 // the other rows are saved again after it (the same as the modify does). false = that CNJ Ticket No. is not saved: nothing to delete.
 export const deleteTicketSalesCnjRow = async (
-  key: { PstrCoID: string; PstrYear: string; lkpTktType: string; txtTktSLNo: string; lkpBranch?: string | null; txtSlNo?: string | null },
+  key: { PstrCoID: string; PstrYear: string; lkpTktType: string; txtTktSLNo: string; lkpBranch?: string | null; txtSuffix?: string | null },
   txtCnjTktSlNo: string,
   PstrUserID: string,
   dtpServerDateSent?: unknown,
@@ -1532,7 +1547,7 @@ export const deleteTicketSalesCnjRow = async (
       lkpTktType: ticket.lkpTktType,
       txtTktSLNo: ticket.txtTktSLNo,
       lkpBranch: ticket.lkpBranch,
-      txtSlNo: Number(ticket.txtSlNo),
+      txtSuffix: Number(ticket.txtSuffix),
     };
     const dtpServerDate = await resolveServerDate(client, dtpServerDateSent);
 
@@ -1594,13 +1609,13 @@ export const fetchTicketSalesSlNosWith = async (db: Db, key: Partial<LoadTicketS
   if (!txtTktSLNo) throw new ApiError(400, "Please enter 'Ticket No.'");
 
   const { rows } = await db.query(
-    `SELECT DISTINCT fslno
+    `SELECT DISTINCT fsuffix, length(fsuffix) AS len
        FROM dbo.tblticketsales
       WHERE fcoid = $1 AND fyear = $2 AND ftickettypeid = $3 AND fticketslno = $4
-      ORDER BY fslno`,
+      ORDER BY len, fsuffix`,
     [PstrCoID, PstrYear, lkpTktType, txtTktSLNo],
   );
-  const slNos = rows.map((row) => Number(row.fslno));
+  const slNos = rows.map((row) => Number(row.fsuffix));
   return { slNos, next: slNos.length === 0 ? 1 : Math.max(...slNos) + 1 };
 };
 

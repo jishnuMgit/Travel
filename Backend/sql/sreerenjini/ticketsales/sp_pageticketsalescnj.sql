@@ -2,7 +2,7 @@
 -- PROCEDURE: dbo.sp_pageticketsalescnj - the conjunction ticket of a ticket (the "Sales Conjunction" popup of Ticket Sales)
 -- the port of the old SP_frmTktSalesCnj (modes G, S, M1, D), for dbo.tblticketsalescnj.
 --
--- The table: key = fcoid, fyear, fbrid, ftickettypeid, ftktslno, fslno, frevno (the ticket, as in tblticketsales /
+-- The table: key = fcoid, fyear, fbrid, ftickettypeid, ftktslno, fsuffix, frevno (the ticket, as in tblticketsales /
 -- tblticketsalesb) + fcnjtktslno (the CNJ Ticket No.), so a ticket (and Sl. No.) has SEVERAL conjunction rows, one for each
 -- CNJ Ticket No.
 --
@@ -34,7 +34,7 @@ CREATE OR REPLACE PROCEDURE dbo.sp_pageticketsalescnj
     IN    p_pstryear          varchar(4),
     IN    p_lkptkttype        varchar(4),
     IN    p_txttktslno        varchar(12),
-    IN    p_txtslno           smallint      DEFAULT 1,
+    IN    p_txtsuffix           varchar(2)    DEFAULT '1',
     IN    p_txtrevno          smallint      DEFAULT 0,
     IN    p_lkpbranch         varchar(3)    DEFAULT NULL,
     IN    p_txtcnjtktslno     varchar(12)   DEFAULT NULL,
@@ -64,12 +64,12 @@ BEGIN
          WHERE c.fcoid = p_pstrcoid
            AND c.fbrid = p_lkpbranch
            AND c.ftickettypeid = p_lkptkttype
-           AND c.ftktslno = p_txttktslno AND c.fslno = p_txtslno
+           AND c.ftktslno = p_txttktslno AND c.fsuffix = p_txtsuffix
            AND c.frevno = p_txtrevno
            -- the year is not needed to get a ticket: the rows of the newest year
            AND c.fyear = (SELECT MAX(x.fyear) FROM dbo.tblticketsalescnj AS x
                            WHERE x.fcoid = c.fcoid AND x.fbrid = c.fbrid AND x.ftickettypeid = c.ftickettypeid
-                             AND x.ftktslno = c.ftktslno AND x.fslno = c.fslno AND x.frevno = c.frevno)
+                             AND x.ftktslno = c.ftktslno AND x.fsuffix = c.fsuffix AND x.frevno = c.frevno)
          ORDER BY c.fcnjtktslno;
 
     -- --------------------------------------------------------------- SAVE
@@ -87,7 +87,7 @@ BEGIN
            AND t.fyear = p_pstryear
            AND t.fbrid = p_lkpbranch
            AND t.ftickettypeid = p_lkptkttype
-           AND t.fticketslno = p_txttktslno AND t.fslno = p_txtslno
+           AND t.fticketslno = p_txttktslno AND t.fsuffix = p_txtsuffix
            AND t.frevno = p_txtrevno;
 
         IF NOT FOUND THEN
@@ -102,15 +102,15 @@ BEGIN
         -- a ticket has several conjunction tickets, each with its own number (the key has fcnjtktslno)
         IF EXISTS (SELECT 1 FROM dbo.tblticketsalescnj
                     WHERE fcoid = p_pstrcoid AND fyear = p_pstryear AND fbrid = p_lkpbranch
-                      AND ftickettypeid = p_lkptkttype AND ftktslno = p_txttktslno AND fslno = p_txtslno AND frevno = p_txtrevno
+                      AND ftickettypeid = p_lkptkttype AND ftktslno = p_txttktslno AND fsuffix = p_txtsuffix AND frevno = p_txtrevno
                       AND fcnjtktslno = BTRIM(p_txtcnjtktslno)) THEN
             RAISE EXCEPTION '''CNJ Ticket No.'' % is already entered for this ticket', BTRIM(p_txtcnjtktslno);
         END IF;
 
         INSERT INTO dbo.tblticketsalescnj
-               (fcoid, fyear, fbrid, ftickettypeid, ftktslno, fslno, frevno, fcnjtktslno, fcnjtktno,
+               (fcoid, fyear, fbrid, ftickettypeid, ftktslno, fsuffix, frevno, fcnjtktslno, fcnjtktno,
                 fservicetypeid, fservicetypegroupid, froute, fclass, fcarrier)
-        VALUES (p_pstrcoid, p_pstryear, p_lkpbranch, p_lkptkttype, p_txttktslno, COALESCE(p_txtslno, 1), p_txtrevno,
+        VALUES (p_pstrcoid, p_pstryear, p_lkpbranch, p_lkptkttype, p_txttktslno, COALESCE(p_txtsuffix, '1'), p_txtrevno,
                 BTRIM(p_txtcnjtktslno), BTRIM(p_txtcnjtktslno), v_type, COALESCE(v_group, 'TKT'),
                 NULLIF(UPPER(BTRIM(p_txtroute)), ''), NULLIF(UPPER(BTRIM(p_txtclass)), ''),
                 NULLIF(UPPER(BTRIM(p_txtcarrier)), ''));
@@ -123,7 +123,7 @@ BEGIN
            AND fyear = p_pstryear
            AND fbrid = p_lkpbranch
            AND ftickettypeid = p_lkptkttype
-           AND ftktslno = p_txttktslno AND fslno = p_txtslno
+           AND ftktslno = p_txttktslno AND fsuffix = p_txtsuffix
            AND frevno = p_txtrevno;
 
     ELSE

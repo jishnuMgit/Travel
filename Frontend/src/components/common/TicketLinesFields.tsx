@@ -78,7 +78,9 @@ const TicketLinesFields: React.FC<{
   kbAccountOptions?: Option[];
   /** KB. Amt. cannot be typed (Ticket Sales: the customer has no KB account) */
   kbAmtDisabled?: boolean;
-}> = ({ form, set, profitAmt, onAction, kbAccountOptions: kbAccountList, kbAmtDisabled = false }) => (
+  /** the Cust. Attach / Supp. Attach buttons work (Ticket Sales: only for a saved ticket = Modify) */
+  attachEnabled?: boolean;
+}> = ({ form, set, profitAmt, onAction, kbAccountOptions: kbAccountList, kbAmtDisabled = false, attachEnabled = true }) => (
   <div
     className={`${panelClass} grid grid-cols-1 items-center gap-x-4 gap-y-2.5 md:grid-cols-2 lg:grid-cols-12`}
   >
@@ -197,7 +199,8 @@ const TicketLinesFields: React.FC<{
           id="btnCustomerAttach"
           type="button"
           onClick={() => onAction("customerAttach")}
-          className="btn-style min-w-0 text-[12px]  max-w-35"
+          disabled={!attachEnabled}
+          className="btn-style min-w-0 text-[12px]  max-w-35 disabled:cursor-not-allowed disabled:opacity-50"
         >
           Cust. Attach
         </button>
@@ -205,7 +208,8 @@ const TicketLinesFields: React.FC<{
           id="btnSupplierAttach"
           type="button"
           onClick={() => onAction("supplierAttach")}
-          className="btn-style h-7.5 min-w-0 px-2 text-[12px] max-w-35"
+          disabled={!attachEnabled}
+          className="btn-style h-7.5 min-w-0 px-2 text-[12px] max-w-35 disabled:cursor-not-allowed disabled:opacity-50"
         >
           Supp. Attach
         </button>

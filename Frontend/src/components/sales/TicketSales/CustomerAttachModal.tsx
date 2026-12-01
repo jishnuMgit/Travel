@@ -27,11 +27,11 @@ type CustomerAttachModalProps = {
       database when the ticket is saved already). false (an error was shown) keeps the popup open. */
   onSave: (lines: PopupLine[], saved: boolean) => boolean | void | Promise<boolean | void>;
   /** Yes of "Do you want to delete Line n?": the screen deletes a saved line from the database; an error (thrown) keeps the line */
-  onRemoveLine: (txtAttachSlNo: number) => void | Promise<void>;
+  onRemoveLine: (txtSlNo: number) => void | Promise<void>;
   /** View of a saved line: read from the server */
-  loadFile: (txtAttachSlNo: number) => Promise<Blob>;
+  loadFile: (txtSlNo: number) => Promise<Blob>;
   onClose: () => void;
-  /** after "Ticket Sales - Customer Attach :" in the heading: "customer name - Ticket Type Ticket No." */
+  /** the second line of the heading, under "Ticket Sales - Customer Attach": "Ticket Type Ticket No. - customer name" */
   subTitle?: string;
 };
 
@@ -42,7 +42,7 @@ const buttonClass =
 
 const sameLines = (a: PopupLine[], b: PopupLine[]) =>
   a.length === b.length &&
-  a.every((line, i) => line.txtAttachSlNo === b[i].txtAttachSlNo && line.txtFileName === b[i].txtFileName && line.txtNote === b[i].txtNote && line.imgFile === b[i].imgFile);
+  a.every((line, i) => line.txtSlNo === b[i].txtSlNo && line.txtFileName === b[i].txtFileName && line.txtNote === b[i].txtNote && line.imgFile === b[i].imgFile);
 
 const CustomerAttachModal: React.FC<CustomerAttachModalProps> = ({ open, entries, onSave, onRemoveLine, loadFile, onClose, subTitle }) => {
   const [lines, setLines] = useState<PopupLine[]>([]);
@@ -94,7 +94,7 @@ const CustomerAttachModal: React.FC<CustomerAttachModalProps> = ({ open, entries
   if (!open) return null;
 
   // the next free line number: the highest line of the popup + 1 (also counts the lines the ticket has)
-  const nextSlNo = () => lines.reduce((max, line) => Math.max(max, line.txtAttachSlNo), 0) + 1;
+  const nextSlNo = () => lines.reduce((max, line) => Math.max(max, line.txtSlNo), 0) + 1;
 
   const openPicker = (index: number) => {
     pickIndexRef.current = index;
@@ -131,8 +131,8 @@ const CustomerAttachModal: React.FC<CustomerAttachModalProps> = ({ open, entries
       }
       // a file in the empty last line: a new line
       keyRef.current += 1;
-      const slNo = previous.reduce((max, line) => Math.max(max, line.txtAttachSlNo), 0) + 1;
-      return [...previous, { key: keyRef.current, txtAttachSlNo: slNo, txtFileName: file.name, imgFile, txtNote: "", fromDb: false }];
+      const slNo = previous.reduce((max, line) => Math.max(max, line.txtSlNo), 0) + 1;
+      return [...previous, { key: keyRef.current, txtSlNo: slNo, txtFileName: file.name, imgFile, txtNote: "", fromDb: false }];
     });
   };
 
@@ -143,14 +143,14 @@ const CustomerAttachModal: React.FC<CustomerAttachModalProps> = ({ open, entries
     }
     // a Note typed in the empty last line: it becomes a line with no file yet (Save asks for the file)
     keyRef.current += 1;
-    setLines((previous) => [...previous, { key: keyRef.current, txtAttachSlNo: nextSlNo(), txtFileName: "", imgFile: null, txtNote: value, fromDb: false }]);
+    setLines((previous) => [...previous, { key: keyRef.current, txtSlNo: nextSlNo(), txtFileName: "", imgFile: null, txtNote: value, fromDb: false }]);
   };
 
   // View: a file just attached is in the page; a saved file is read from the server
   const handleView = async (line: PopupLine) => {
     if (line.txtFileName.trim() === "") return;
     try {
-      const blob = line.imgFile ? base64ToBlob(line.imgFile, line.txtFileName) : await loadFile(line.txtAttachSlNo);
+      const blob = line.imgFile ? base64ToBlob(line.imgFile, line.txtFileName) : await loadFile(line.txtSlNo);
       const url = URL.createObjectURL(blob);
       window.open(url, "_blank", "noopener");
       setTimeout(() => URL.revokeObjectURL(url), 60000);
@@ -182,7 +182,7 @@ const CustomerAttachModal: React.FC<CustomerAttachModalProps> = ({ open, entries
     if (!yes) return;
 
     try {
-      if (line.fromDb) await onRemoveLine(line.txtAttachSlNo);
+      if (line.fromDb) await onRemoveLine(line.txtSlNo);
     } catch (err) {
       notify.error(err instanceof Error ? err.message : "Unable to delete the line.");
       return;
@@ -202,7 +202,11 @@ const CustomerAttachModal: React.FC<CustomerAttachModalProps> = ({ open, entries
         aria-label="Ticket Sales - Customer Attach"
         className="max-h-[95vh] w-full max-w-[900px] overflow-auto border border-slate-400 bg-white text-[12px] text-slate-800 shadow-xl"
       >
-        <Header Name={subTitle ? `Ticket Sales - Customer Attach : ${subTitle}` : "Ticket Sales - Customer Attach"} onClose={closeAndKeep} />
+        <Header Name="Ticket Sales - Customer Attach" onClose={closeAndKeep} />
+        {/* the second line of the heading: the ticket and its customer (the same green as the title bar, so it is one heading of two lines) */}
+        {subTitle && (
+          <div className="relative -mt-1.5 bg-[#9fdfbc] px-4 pb-1.5 text-[12px] font-medium text-gray-800">{subTitle}</div>
+        )}
 
         {/* the form of the popup (the old frmTicketSalesCAttach): Enter in a box = the Save button; nothing is posted to a page, the
             files go to the server with the ticket */}

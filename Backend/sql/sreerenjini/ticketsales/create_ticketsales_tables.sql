@@ -1,7 +1,7 @@
 -- =====================================================================
 -- The three Ticket Sales tables, created again (empty), with fservicetypeid (varchar 4) BEFORE fservicetypegroupid:
 --   dbo.tblticketsales, dbo.tblticketsalesb, dbo.tblticketsalescnj
--- The columns, types, defaults and primary keys are the ones the tables had (fslno and frevno in the key; frevno starts at 0;
+-- The columns, types, defaults and primary keys are the ones the tables had (fsuffix = the Sl. No. of the ticket and frevno in the key; fslno = the line of a customer line; frevno starts at 0;
 -- the audit columns fcuserid / fcuserdate / fmuserid / fmuserdate are last).
 -- It only CREATES: if a table still exists the script stops with "already exists" and nothing is changed.
 -- The procedures (sp_pageticketsales, sp_pageticketsalesb, sp_pageticketsalescnj) are not touched. They do not write
@@ -17,7 +17,7 @@ CREATE TABLE dbo.tblticketsales (
     fbrid                 character varying(3) NOT NULL,
     ftickettypeid         character varying(4) NOT NULL,
     fticketslno           character varying(12) NOT NULL,
-    fslno                 smallint NOT NULL,
+    fsuffix               varchar(2) NOT NULL,
     frevno                smallint NOT NULL,
     fservicetypeid        varchar(4),
     fservicetypegroupid   character varying(4) NOT NULL,
@@ -154,7 +154,7 @@ CREATE TABLE dbo.tblticketsales (
     fcuserdate            timestamp without time zone,
     fmuserid              character varying(30),
     fmuserdate            timestamp without time zone,
-    CONSTRAINT pk_tblticketsales PRIMARY KEY (fcoid, fyear, fbrid, ftickettypeid, fticketslno, fslno, frevno)
+    CONSTRAINT pk_tblticketsales PRIMARY KEY (fcoid, fyear, fbrid, ftickettypeid, fticketslno, fsuffix, frevno)
 );
 
 CREATE TABLE dbo.tblticketsalesb (
@@ -163,7 +163,8 @@ CREATE TABLE dbo.tblticketsalesb (
     fbrid                 character varying(3) NOT NULL,
     ftickettypeid         character varying(4) NOT NULL,
     fticketslno           character varying(12) NOT NULL,
-    fslno                 smallint NOT NULL,
+    fsuffix               varchar(2) NOT NULL,
+    fslno                 smallint NOT NULL DEFAULT 1,
     frevno                smallint NOT NULL,
     fservicetypeid        varchar(4),
     fservicetypegroupid   character varying(4) NOT NULL,
@@ -221,7 +222,7 @@ CREATE TABLE dbo.tblticketsalesb (
     fcuserdate            timestamp without time zone,
     fmuserid              character varying(30),
     fmuserdate            timestamp without time zone,
-    CONSTRAINT pk_tblticketsalesb PRIMARY KEY (fcoid, fyear, fbrid, ftickettypeid, fticketslno, fslno, frevno)
+    CONSTRAINT pk_tblticketsalesb PRIMARY KEY (fcoid, fyear, fbrid, ftickettypeid, fticketslno, fsuffix, frevno, fslno)
 );
 
 CREATE TABLE dbo.tblticketsalescnj (
@@ -230,7 +231,7 @@ CREATE TABLE dbo.tblticketsalescnj (
     fbrid                 character varying(3) NOT NULL,
     ftickettypeid         character varying(4) NOT NULL,
     ftktslno              character varying(12) NOT NULL,
-    fslno                 smallint NOT NULL,
+    fsuffix               varchar(2) NOT NULL,
     frevno                smallint NOT NULL,
     fcnjtktslno           character varying(12) NOT NULL,
     fcnjtktno             character varying(20),
@@ -245,7 +246,7 @@ CREATE TABLE dbo.tblticketsalescnj (
     ffileseqno            character varying(9),
     ftransid              character varying(20),
     fmergetoinvslno       smallint,
-    CONSTRAINT pk_tblticketsalescnj PRIMARY KEY (fcoid, fyear, fbrid, ftickettypeid, ftktslno, fslno, frevno)
+    CONSTRAINT pk_tblticketsalescnj PRIMARY KEY (fcoid, fyear, fbrid, ftickettypeid, ftktslno, fsuffix, frevno)
 );
 
 -- verify before committing: three tables, and fservicetypeid sits just before fservicetypegroupid

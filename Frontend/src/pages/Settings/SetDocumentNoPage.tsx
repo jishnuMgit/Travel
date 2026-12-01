@@ -725,13 +725,14 @@ const SetDocumentNo: React.FC = () => {
 
           <div className="p-[12px] m-[12px]">
 
+            {/* Year, Branch and Module are spread evenly across the row (the same gap between them) */}
             <div className="grid grid-cols-1 gap-3 border-b border-slate-200 pb-3 sm:grid-cols-2
-             lg:grid-cols-[200px_1fr_1fr] lg:items-center lg:gap-4">
+             lg:flex lg:items-center lg:justify-between lg:gap-4">
               {/* ===================================================
               YEAR
           ==================================================== */}
 
-              <div className="flex w-full items-center gap-2">
+              <div className="flex w-full items-center gap-2 lg:w-auto">
                 <label
                   htmlFor="lkpYear"
                   className="w-[56px] shrink-0 pr-3 text-right text-[14px] text-gray-600"
@@ -763,7 +764,7 @@ const SetDocumentNo: React.FC = () => {
               BRANCH
               =============================================== */}
 
-              <div className="flex w-full items-center gap-2 sm:justify-center">
+              <div className="flex w-full items-center gap-2 sm:justify-center lg:w-auto">
                 <label
                   htmlFor="lkpBranch"
                   className="shrink-0 pr-3 text-right text-[14px] text-gray-600"
@@ -802,7 +803,7 @@ const SetDocumentNo: React.FC = () => {
               MODULE
               ==================================================== */}
 
-              <div className="flex w-full items-center gap-2 sm:justify-center">
+              <div className="flex w-full items-center gap-2 sm:justify-center lg:w-auto">
                 <label
                   htmlFor="lkpModule"
                   className="shrink-0 pr-3 text-right text-[14px] text-gray-600"

@@ -9,7 +9,7 @@
 import type { TicketSupplierAttach, TicketSupplierAttachRowPayload } from "../../../utils/Api";
 
 export type SupplierAttachEntry = {
-  txtAttachSlNo: number; // the line (a new line gets the next free number in the popup)
+  txtSlNo: number; // the line (a new line gets the next free number in the popup)
   txtFileName: string; // File Name
   imgFile: string | null; // base64 of a file that was just attached; null for a saved file
   txtInvType: string; // Inv. Type
@@ -21,7 +21,7 @@ export type SupplierAttachEntry = {
 // the files of a loaded ticket
 export const entriesFromLoaded = (items: TicketSupplierAttach[] | undefined): SupplierAttachEntry[] =>
   (items ?? []).map((item) => ({
-    txtAttachSlNo: item.txtAttachSlNo,
+    txtSlNo: item.txtSlNo,
     txtFileName: item.txtFileName,
     imgFile: null,
     txtInvType: item.txtInvType ?? "",
@@ -33,7 +33,7 @@ export const entriesFromLoaded = (items: TicketSupplierAttach[] | undefined): Su
 // a line of the popup (the popup works on its own copy of the lines and gives them back when it is saved / closed)
 export type PopupLine = {
   key: number;
-  txtAttachSlNo: number;
+  txtSlNo: number;
   txtFileName: string;
   imgFile: string | null;
   txtInvType: string;
@@ -44,7 +44,7 @@ export type PopupLine = {
 export const popupLinesOf = (entries: SupplierAttachEntry[]): PopupLine[] =>
   entries.map((entry, index) => ({
     key: index + 1,
-    txtAttachSlNo: entry.txtAttachSlNo,
+    txtSlNo: entry.txtSlNo,
     txtFileName: entry.txtFileName,
     imgFile: entry.imgFile,
     txtInvType: entry.txtInvType,
@@ -57,12 +57,12 @@ export const entriesFromPopup = (previous: SupplierAttachEntry[], lines: PopupLi
   lines
     .filter((line) => line.txtFileName.trim() !== "")
     .map((line) => {
-      const was = line.fromDb ? previous.find((entry) => entry.txtAttachSlNo === line.txtAttachSlNo) : undefined;
+      const was = line.fromDb ? previous.find((entry) => entry.txtSlNo === line.txtSlNo) : undefined;
       const changed = line.fromDb
         ? !was || was.changed || was.txtFileName !== line.txtFileName || was.txtInvType !== line.txtInvType || was.txtNote !== line.txtNote || line.imgFile !== null
         : false;
       return {
-        txtAttachSlNo: line.txtAttachSlNo,
+        txtSlNo: line.txtSlNo,
         txtFileName: line.txtFileName.trim(),
         imgFile: line.imgFile,
         txtInvType: line.txtInvType.trim(),
@@ -79,7 +79,7 @@ export const attachPayload = (entries: SupplierAttachEntry[]): TicketSupplierAtt
   for (const entry of entries) {
     if (entry.fromDb && !entry.changed) continue;
     rows.push({
-      txtAttachSlNo: entry.txtAttachSlNo,
+      txtSlNo: entry.txtSlNo,
       txtFileName: entry.txtFileName,
       imgFile: entry.imgFile, // null for a saved line whose file was not changed: the file stays
       txtInvType: entry.txtInvType === "" ? null : entry.txtInvType,
