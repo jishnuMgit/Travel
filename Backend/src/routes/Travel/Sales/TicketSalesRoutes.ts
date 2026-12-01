@@ -72,35 +72,35 @@ TicketSalesRouter.get(
 );
 // One file attached to a ticket (the Customer Attach popup): view / download.
 TicketSalesRouter.get(
-  "/customer-attach/:PstrCoID/:PstrYear/:lkpBranch/:lkpTktType/:txtTktSLNo/:txtAttachSlNo",
+  "/customer-attach/:PstrCoID/:PstrYear/:lkpBranch/:lkpTktType/:txtTktSLNo/:txtSuffix/:txtSlNo",
   requireAuthentication,
   getTicketSalesCustomerAttachFile,
 );
 // The Save of the Customer Attach popup of a saved ticket: the lines go to the database at once.
 TicketSalesRouter.post(
-  "/customer-attach/:PstrCoID/:PstrYear/:lkpBranch/:lkpTktType/:txtTktSLNo",
+  "/customer-attach/:PstrCoID/:PstrYear/:lkpBranch/:lkpTktType/:txtTktSLNo/:txtSuffix",
   requireAuthentication,
   saveTicketSalesCustomerAttach,
 );
 // Delete one line of the Customer Attach popup (the x of the popup).
 TicketSalesRouter.delete(
-  "/customer-attach/:PstrCoID/:PstrYear/:lkpBranch/:lkpTktType/:txtTktSLNo/:txtAttachSlNo",
+  "/customer-attach/:PstrCoID/:PstrYear/:lkpBranch/:lkpTktType/:txtTktSLNo/:txtSuffix/:txtSlNo",
   requireAuthentication,
   deleteTicketSalesCustomerAttachLine,
 );
 // The Supplier Attach popup: the same three routes (view one file, save the lines at once, delete one line).
 TicketSalesRouter.get(
-  "/supplier-attach/:PstrCoID/:PstrYear/:lkpBranch/:lkpTktType/:txtTktSLNo/:txtAttachSlNo",
+  "/supplier-attach/:PstrCoID/:PstrYear/:lkpBranch/:lkpTktType/:txtTktSLNo/:txtSuffix/:txtSlNo",
   requireAuthentication,
   getTicketSalesSupplierAttachFile,
 );
 TicketSalesRouter.post(
-  "/supplier-attach/:PstrCoID/:PstrYear/:lkpBranch/:lkpTktType/:txtTktSLNo",
+  "/supplier-attach/:PstrCoID/:PstrYear/:lkpBranch/:lkpTktType/:txtTktSLNo/:txtSuffix",
   requireAuthentication,
   saveTicketSalesSupplierAttach,
 );
 TicketSalesRouter.delete(
-  "/supplier-attach/:PstrCoID/:PstrYear/:lkpBranch/:lkpTktType/:txtTktSLNo/:txtAttachSlNo",
+  "/supplier-attach/:PstrCoID/:PstrYear/:lkpBranch/:lkpTktType/:txtTktSLNo/:txtSuffix/:txtSlNo",
   requireAuthentication,
   deleteTicketSalesSupplierAttachLine,
 );

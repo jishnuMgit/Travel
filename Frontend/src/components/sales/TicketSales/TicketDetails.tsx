@@ -98,7 +98,7 @@ type FormState = {
   lkpTktType: string | null; // fticketTypeid
   txtTktTypeName: string; // ftickttypename of the selected ticket type
   txtTktSLNo: string;
-  txtSlNo: string; // fSlNo (txtSlNo): starts at 1
+  txtSuffix: string; // fSlNo (txtSuffix): starts at 1
   lkpAirlineNo: string | null;
   lkpBranch: string | null;
   lkpIATA: string | null;
@@ -243,7 +243,7 @@ const initialForm = (): FormState => ({
   lkpTktType: null,
   txtTktTypeName: "",
   txtTktSLNo: "",
-  txtSlNo: "1",
+  txtSuffix: "1",
   lkpAirlineNo: null,
   lkpBranch: null,
   lkpIATA: null,
@@ -306,7 +306,7 @@ const formFromTicket = (t: LoadedTicket, tktName: string): Partial<FormState> =>
   lkpTktType: t.lkpTktType,
   txtTktTypeName: tktName,
   txtTktSLNo: t.txtTktSLNo,
-  txtSlNo: String(t.txtSlNo),
+  txtSuffix: String(t.txtSuffix),
   lkpAirlineNo: orNull(t.lkpAirlineNo),
   lkpBranch: orNull(t.lkpBranch),
   lkpIATA: orNull(t.lkpIATA),
@@ -650,15 +650,15 @@ const TicketTopBar: React.FC<
 
         {/* Sl. No. (fSlNo): 1 to start with */}
         <input
-          id="txtSlNo"
+          id="txtSuffix"
           aria-label="Sl. No."
           inputMode="numeric"
           maxLength={1}
-          value={form.txtSlNo}
+          value={form.txtSuffix}
           onFocus={(event) => event.target.select()}
           onBlur={onSlNoLeave}
           onChange={(event) => {
-            if (/^\d{0,3}$/.test(event.target.value)) set("txtSlNo", event.target.value);
+            if (/^\d{0,2}$/.test(event.target.value)) set("txtSuffix", event.target.value);
           }}
           className="input-style -ml-2 w-7 min-w-[22px] shrink-0 field-sizing-content !px-1 text-center !text-[16px]"
         />
@@ -2002,7 +2002,7 @@ console.log(onClose);
      (it was loaded, or it was just saved), as in the old form. Another ticket no. is a new ticket again, and so is another
      Sl. No.: a Ticket No. has a row for each Sl. No. (both tables), the Sl. No. box starts at 1. */
   const [savedKey, setSavedKey] = useState("");
-  const ticketKey = `${form.lkpTktType ?? ""}|${form.txtTktSLNo.trim()}|${form.txtSlNo.trim()}`;
+  const ticketKey = `${form.lkpTktType ?? ""}|${form.txtTktSLNo.trim()}|${form.txtSuffix.trim()}`;
   const isModify = savedKey !== "" && savedKey === ticketKey;
 
   /* The rules of the old form (ValidateMe) before a save: the form, the fares panel, the ticket type and the D/I.
@@ -2134,7 +2134,6 @@ console.log(onClose);
     if (!saved) return true;
 
     if (!isModify) {
-      notify.info("The files are kept and are saved with the ticket");
       return true;
     }
 
@@ -2147,6 +2146,7 @@ console.log(onClose);
         lkpBranch: form.lkpBranch ?? "",
         lkpTktType: form.lkpTktType ?? "",
         txtTktSLNo: form.txtTktSLNo.trim(),
+        txtSuffix: Number(form.txtSuffix) || 1,
         customerAttachRows: rows,
         dtpServerDate: (await tryGetServerDate()) || null,
       });
@@ -2162,8 +2162,8 @@ console.log(onClose);
 
   // Yes of "Do you want to delete Line n?": a saved line is deleted from the database at once; a line that is only in the page is
   // just dropped. An error (thrown) keeps the line in the popup.
-  const removeCustomerAttachLine = async (txtAttachSlNo: number) => {
-    const entry = customerAttach.find((e) => e.txtAttachSlNo === txtAttachSlNo);
+  const removeCustomerAttachLine = async (txtSlNo: number) => {
+    const entry = customerAttach.find((e) => e.txtSlNo === txtSlNo);
     if (entry?.fromDb) {
       await deleteTicketCustomerAttachLine({
         PstrCoID,
@@ -2171,23 +2171,25 @@ console.log(onClose);
         lkpBranch: form.lkpBranch ?? "",
         lkpTktType: form.lkpTktType ?? "",
         txtTktSLNo: form.txtTktSLNo.trim(),
-        txtAttachSlNo,
+        txtSuffix: Number(form.txtSuffix) || 1,
+        txtSlNo,
         dtpServerDate: (await tryGetServerDate()) || null,
       });
       notify.success(deleteSuccessMessage("Ticket Sales - Customer Attach")); // the common message of a delete
     }
-    setCustomerAttach((previous) => previous.filter((e) => e.txtAttachSlNo !== txtAttachSlNo));
+    setCustomerAttach((previous) => previous.filter((e) => e.txtSlNo !== txtSlNo));
   };
 
   // View of a saved line: read from the server
-  const loadCustomerAttachFile = (txtAttachSlNo: number) =>
+  const loadCustomerAttachFile = (txtSlNo: number) =>
     getTicketCustomerAttachFile({
       PstrCoID,
       PstrYear,
       lkpBranch: form.lkpBranch ?? "",
       lkpTktType: form.lkpTktType ?? "",
       txtTktSLNo: form.txtTktSLNo.trim(),
-      txtAttachSlNo,
+      txtSuffix: Number(form.txtSuffix) || 1,
+      txtSlNo,
     });
 
   /* Supplier Attach (the popup of the Supp. Attach button): the files of the ticket (MANY files, each with its Note) are kept here and sent
@@ -2221,7 +2223,6 @@ console.log(onClose);
     if (!saved) return true;
 
     if (!isModify) {
-      notify.info("The files are kept and are saved with the ticket");
       return true;
     }
 
@@ -2234,6 +2235,7 @@ console.log(onClose);
         lkpBranch: form.lkpBranch ?? "",
         lkpTktType: form.lkpTktType ?? "",
         txtTktSLNo: form.txtTktSLNo.trim(),
+        txtSuffix: Number(form.txtSuffix) || 1,
         supplierAttachRows: rows,
         dtpServerDate: (await tryGetServerDate()) || null,
       });
@@ -2249,8 +2251,8 @@ console.log(onClose);
 
   // Yes of "Do you want to delete Line n?": a saved line is deleted from the database at once; a line that is only in the page is
   // just dropped. An error (thrown) keeps the line in the popup.
-  const removeSupplierAttachLine = async (txtAttachSlNo: number) => {
-    const entry = supplierAttach.find((e) => e.txtAttachSlNo === txtAttachSlNo);
+  const removeSupplierAttachLine = async (txtSlNo: number) => {
+    const entry = supplierAttach.find((e) => e.txtSlNo === txtSlNo);
     if (entry?.fromDb) {
       await deleteTicketSupplierAttachLine({
         PstrCoID,
@@ -2258,23 +2260,25 @@ console.log(onClose);
         lkpBranch: form.lkpBranch ?? "",
         lkpTktType: form.lkpTktType ?? "",
         txtTktSLNo: form.txtTktSLNo.trim(),
-        txtAttachSlNo,
+        txtSuffix: Number(form.txtSuffix) || 1,
+        txtSlNo,
         dtpServerDate: (await tryGetServerDate()) || null,
       });
       notify.success(deleteSuccessMessage("Ticket Sales - Supplier Attach")); // the common message of a delete
     }
-    setSupplierAttach((previous) => previous.filter((e) => e.txtAttachSlNo !== txtAttachSlNo));
+    setSupplierAttach((previous) => previous.filter((e) => e.txtSlNo !== txtSlNo));
   };
 
   // View of a saved line: read from the server
-  const loadSupplierAttachFile = (txtAttachSlNo: number) =>
+  const loadSupplierAttachFile = (txtSlNo: number) =>
     getTicketSupplierAttachFile({
       PstrCoID,
       PstrYear,
       lkpBranch: form.lkpBranch ?? "",
       lkpTktType: form.lkpTktType ?? "",
       txtTktSLNo: form.txtTktSLNo.trim(),
-      txtAttachSlNo,
+      txtSuffix: Number(form.txtSuffix) || 1,
+      txtSlNo,
     });
 
   const handleSave = async (
@@ -2295,7 +2299,7 @@ console.log(onClose);
         // the keys are the element ids of this screen
         lkpTktType: form.lkpTktType,
         txtTktSLNo: form.txtTktSLNo,
-        txtSlNo: form.txtSlNo,
+        txtSuffix: form.txtSuffix,
         lkpAirlineNo: form.lkpAirlineNo,
         lkpBranch: form.lkpBranch,
         lkpIATA: form.lkpIATA,
@@ -2402,7 +2406,7 @@ console.log(onClose);
         lkpTktType: type,
         txtTktSLNo: ticketNo,
         lkpBranch: form.lkpBranch,
-        txtSlNo: slNo,
+        txtSuffix: slNo,
       });
 
       const tktName = tktTypes.find((r) => r.ftickettypeid === ticket.lkpTktType)?.ftickttypename ?? "";
@@ -2421,7 +2425,7 @@ console.log(onClose);
           txtCnjClass: row.txtCnjClass,
         })),
       );
-      setSavedKey(`${ticket.lkpTktType}|${ticket.txtTktSLNo.trim()}|${ticket.txtSlNo}`); // a saved ticket: the button is Modify
+      setSavedKey(`${ticket.lkpTktType}|${ticket.txtTktSLNo.trim()}|${ticket.txtSuffix}`); // a saved ticket: the button is Modify
     } catch (err) {
       const message = err instanceof Error ? err.message : "Failed to load the ticket.";
       if (silent && /not found$/i.test(message)) return;
@@ -2479,7 +2483,7 @@ console.log(onClose);
       lkpTktType: form.lkpTktType ?? "",
       txtTktSLNo: form.txtTktSLNo.trim(),
       lkpBranch: form.lkpBranch,
-      txtSlNo: form.txtSlNo.trim() || null,
+      txtSuffix: form.txtSuffix.trim() || null,
       txtCnjTktSlNo: row.txtCnjTktSlNo.trim(),
       dtpServerDate: (await tryGetServerDate()) || null,
     });
@@ -2546,7 +2550,7 @@ console.log(onClose);
     setCnjOpen(false);
     lastAutoKey.current = ""; // so leaving the Sl. No. box loads the ticket
     setClearVersion((v) => v + 1);
-    setTimeout(() => document.getElementById("txtSlNo")?.focus(), 0);
+    setTimeout(() => document.getElementById("txtSuffix")?.focus(), 0);
   };
 
   const handleDelete = async () => {
@@ -2569,7 +2573,7 @@ console.log(onClose);
         lkpTktType: form.lkpTktType,
         txtTktSLNo: form.txtTktSLNo.trim(),
         lkpBranch: form.lkpBranch,
-        txtSlNo: form.txtSlNo.trim() || null, // only this Sl. No.: the other Sl. Nos of the Ticket No. stay
+        txtSuffix: form.txtSuffix.trim() || null, // only this Sl. No.: the other Sl. Nos of the Ticket No. stay
         dtpServerDate: (await tryGetServerDate()) || null, // the time of the user audit (the server's, not the browser's)
       });
       notify.success(deleteSuccessMessage("Ticket Sales"));
@@ -2581,14 +2585,14 @@ console.log(onClose);
 
   // Enter in Ticket No. or the Search button: always loads (and says when the ticket is not found)
   const handleSearch = () => {
-    lastAutoKey.current = `${form.lkpTktType ?? ""}|${form.txtTktSLNo.trim()}|${form.txtSlNo.trim()}`;
-    void loadTicket(form.lkpTktType, form.txtTktSLNo, form.txtSlNo.trim(), false);
+    lastAutoKey.current = `${form.lkpTktType ?? ""}|${form.txtTktSLNo.trim()}|${form.txtSuffix.trim()}`;
+    void loadTicket(form.lkpTktType, form.txtTktSLNo, form.txtSuffix.trim(), false);
   };
 
   // Automatic load: when the Ticket Type and Ticket No. are given and you leave the Ticket No. box (or pick the type
   // after typing the number). The same ticket is not loaded twice by itself, so what you typed is never overwritten.
   const lastAutoKey = useRef("");
-  const autoLoad = (type: string | null, no: string, slNo: string = form.txtSlNo.trim()) => {
+  const autoLoad = (type: string | null, no: string, slNo: string = form.txtSuffix.trim()) => {
     const key = `${type ?? ""}|${no.trim()}|${slNo}`;
     if (!type || no.trim() === "" || key === lastAutoKey.current) return;
     lastAutoKey.current = key;
@@ -2602,7 +2606,7 @@ console.log(onClose);
   const handleSlNoLeave = async () => {
     if (!form.lkpTktType || form.txtTktSLNo.trim() === "") return;
 
-    const typed = form.txtSlNo.trim();
+    const typed = form.txtSuffix.trim();
     if (typed !== "" && Number(typed) >= 1) {
       autoLoad(form.lkpTktType, form.txtTktSLNo, typed);
       return;
@@ -2615,7 +2619,7 @@ console.log(onClose);
         lkpTktType: form.lkpTktType,
         txtTktSLNo: form.txtTktSLNo.trim(),
       });
-      set("txtSlNo", String(next));
+      set("txtSuffix", String(next));
       lastAutoKey.current = `${form.lkpTktType}|${form.txtTktSLNo.trim()}|${next}`; // a free number: nothing to load
     } catch (err) {
       notify.error(err instanceof Error ? err.message : "Failed to get the next Sl. No.");
@@ -2695,6 +2699,7 @@ console.log(onClose);
             saveLabel={isModify ? "Modify" : "Save"}
             onDeleteTicket={handleDelete}
             cnjEnabled={form.lkpCNJ === "Yes"}
+            attachEnabled={isModify}
             clearVersion={clearVersion}
             loaded={loaded}
             onAction={(name, extra) => {
@@ -2738,7 +2743,7 @@ console.log(onClose);
         />
         <CustomerAttachModal
           open={attachOpen}
-          subTitle={`${attachCustomerName ? `${attachCustomerName} - ` : ""}${[form.lkpTktType ?? "", form.txtTktSLNo.trim()].filter(Boolean).join(" ")}`}
+          subTitle={`${[form.lkpTktType ?? "", form.txtTktSLNo.trim()].filter(Boolean).join(" ")}${attachCustomerName ? ` - ${attachCustomerName}` : ""}`}
           entries={customerAttach}
           onSave={handleAttachSave}
           onRemoveLine={removeCustomerAttachLine}

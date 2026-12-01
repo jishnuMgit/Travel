@@ -994,6 +994,7 @@ type TicketLinesPageProps = {
   context?: TicketLinesContext;
   /** the CNJ button is enabled (CNJ. is Yes on the form) */
   cnjEnabled?: boolean;
+  attachEnabled?: boolean; // the Cust. Attach / Supp. Attach buttons work (Ticket Sales: only for a saved ticket)
   /** the Delete button deletes the saved ticket (the old form); without it Delete removes the highlighted line */
   onDeleteTicket?: () => void;
   /** a new number clears the grid and the lines' boxes (after a delete) */
@@ -1014,6 +1015,7 @@ const TicketLinesPage: React.FC<TicketLinesPageProps> = ({
   saveLabel = "Save",
   onDeleteTicket,
   cnjEnabled = false,
+  attachEnabled = true,
   clearVersion,
   context,
   loaded,
@@ -1612,6 +1614,7 @@ const TicketLinesPage: React.FC<TicketLinesPageProps> = ({
         onAction={handleAction}
         kbAccountOptions={context ? kbAccountOptions : undefined}
         kbAmtDisabled={context !== undefined && !kbCustomer?.fkbaccountid}
+        attachEnabled={attachEnabled}
       />
       <TicketLinesActions
         onAction={handleAction}

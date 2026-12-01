@@ -28,9 +28,9 @@ type SupplierAttachModalProps = {
       database when the ticket is saved already). false (an error was shown) keeps the popup open. */
   onSave: (lines: PopupLine[], saved: boolean) => boolean | void | Promise<boolean | void>;
   /** Yes of "Do you want to delete Line n?": the screen deletes a saved line from the database; an error (thrown) keeps the line */
-  onRemoveLine: (txtAttachSlNo: number) => void | Promise<void>;
+  onRemoveLine: (txtSlNo: number) => void | Promise<void>;
   /** View of a saved line: read from the server */
-  loadFile: (txtAttachSlNo: number) => Promise<Blob>;
+  loadFile: (txtSlNo: number) => Promise<Blob>;
   onClose: () => void;
   /** after "Ticket Sales - Supplier Attach :" in the heading: "supplier name - Ticket Type Ticket No." */
   subTitle?: string;
@@ -45,7 +45,7 @@ const sameLines = (a: PopupLine[], b: PopupLine[]) =>
   a.length === b.length &&
   a.every(
     (line, i) =>
-      line.txtAttachSlNo === b[i].txtAttachSlNo &&
+      line.txtSlNo === b[i].txtSlNo &&
       line.txtFileName === b[i].txtFileName &&
       line.txtInvType === b[i].txtInvType &&
       line.txtNote === b[i].txtNote &&
@@ -102,7 +102,7 @@ const SupplierAttachModal: React.FC<SupplierAttachModalProps> = ({ open, entries
   if (!open) return null;
 
   // the next free line number: the highest line of the popup + 1 (also counts the lines the ticket has)
-  const nextSlNo = () => lines.reduce((max, line) => Math.max(max, line.txtAttachSlNo), 0) + 1;
+  const nextSlNo = () => lines.reduce((max, line) => Math.max(max, line.txtSlNo), 0) + 1;
 
   const openPicker = (index: number) => {
     pickIndexRef.current = index;
@@ -139,8 +139,8 @@ const SupplierAttachModal: React.FC<SupplierAttachModalProps> = ({ open, entries
       }
       // a file in the empty last line: a new line
       keyRef.current += 1;
-      const slNo = previous.reduce((max, line) => Math.max(max, line.txtAttachSlNo), 0) + 1;
-      return [...previous, { key: keyRef.current, txtAttachSlNo: slNo, txtFileName: file.name, imgFile, txtInvType: "", txtNote: "", fromDb: false }];
+      const slNo = previous.reduce((max, line) => Math.max(max, line.txtSlNo), 0) + 1;
+      return [...previous, { key: keyRef.current, txtSlNo: slNo, txtFileName: file.name, imgFile, txtInvType: "", txtNote: "", fromDb: false }];
     });
   };
 
@@ -154,7 +154,7 @@ const SupplierAttachModal: React.FC<SupplierAttachModalProps> = ({ open, entries
     keyRef.current += 1;
     setLines((previous) => [
       ...previous,
-      { key: keyRef.current, txtAttachSlNo: nextSlNo(), txtFileName: "", imgFile: null, txtInvType: field === "txtInvType" ? value : "", txtNote: field === "txtNote" ? value : "", fromDb: false },
+      { key: keyRef.current, txtSlNo: nextSlNo(), txtFileName: "", imgFile: null, txtInvType: field === "txtInvType" ? value : "", txtNote: field === "txtNote" ? value : "", fromDb: false },
     ]);
   };
 
@@ -162,7 +162,7 @@ const SupplierAttachModal: React.FC<SupplierAttachModalProps> = ({ open, entries
   const handleView = async (line: PopupLine) => {
     if (line.txtFileName.trim() === "") return;
     try {
-      const blob = line.imgFile ? base64ToBlob(line.imgFile, line.txtFileName) : await loadFile(line.txtAttachSlNo);
+      const blob = line.imgFile ? base64ToBlob(line.imgFile, line.txtFileName) : await loadFile(line.txtSlNo);
       const url = URL.createObjectURL(blob);
       window.open(url, "_blank", "noopener");
       setTimeout(() => URL.revokeObjectURL(url), 60000);
@@ -194,7 +194,7 @@ const SupplierAttachModal: React.FC<SupplierAttachModalProps> = ({ open, entries
     if (!yes) return;
 
     try {
-      if (line.fromDb) await onRemoveLine(line.txtAttachSlNo);
+      if (line.fromDb) await onRemoveLine(line.txtSlNo);
     } catch (err) {
       notify.error(err instanceof Error ? err.message : "Unable to delete the line.");
       return;

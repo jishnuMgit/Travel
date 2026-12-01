@@ -2,7 +2,7 @@
 -- (the old SQL Server tblTicketSalesSAttach, with a line number: MANY files and their notes for each ticket)
 --
 --   key = fcoid, fyear, fbrid, ftkttypeid, ftktslno, fslno   (the Ticket Type + Ticket No. of the branch, of the year;
---         fslno = the line of the Supplier Attach popup)
+--         fsuffix = the Sl. No. of the ticket, fslno = the line of the Supplier Attach popup)
 --   ffilename = the File Name, ffile = the file itself (bytea; any type of file), finvtype = the Inv. Type (5 characters),
 --   fnote = the Note
 --
@@ -14,7 +14,8 @@ CREATE TABLE IF NOT EXISTS dbo.tblticketsalessattach (
     fbrid       varchar(3)   NOT NULL,
     ftkttypeid  varchar(4)   NOT NULL,
     ftktslno    varchar(12)  NOT NULL,
-    fslno       smallint     NOT NULL,
+    fsuffix        varchar(2)   NOT NULL,
+    fslno          smallint     NOT NULL,
     ffilename   varchar(100),
     ffile       bytea,
     finvtype    varchar(5),
@@ -23,5 +24,5 @@ CREATE TABLE IF NOT EXISTS dbo.tblticketsalessattach (
     fcuserdate  timestamp,
     fmuserid    varchar(30),
     fmuserdate  timestamp,
-    CONSTRAINT pk_tblticketsalessattach PRIMARY KEY (fcoid, fyear, fbrid, ftkttypeid, ftktslno, fslno)
+    CONSTRAINT pk_tblticketsalessattach PRIMARY KEY (fcoid, fyear, fbrid, ftkttypeid, ftktslno, fsuffix, fslno)
 );

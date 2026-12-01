@@ -5,17 +5,17 @@
 --   G  the customer line of one ticket  (cursor: the line's columns)
 --   S  save the customer line of a new ticket
 --   M  modify the customer line
---   D  delete the customer line
+--   D1 delete ONE customer line (p_txtslno)
+--   D  delete all the customer lines of the ticket
 --
 -- Called after dbo.sp_pageticketsales, in the same transaction (the backend).
 -- The rules are here, so they hold whoever calls it:
 --   * the ticket must exist (dbo.sp_pageticketsales saves it first)
 --   * Customer is required
---   * dbo.tblticketsalesb has ONE row per ticket revision (its key has no line number), so a ticket has one
---     customer line
+--   * a ticket can have MORE THAN ONE customer line: fslno = 1, 2, 3 ... (in the order of the grid)
 -- A rule that fails is a RAISE EXCEPTION (SQLSTATE P0001) whose message the screen shows as it is.
 --
--- The table (dbo.tblticketsalesb): key = fcoid, fyear, fbrid, ftickettypeid, fticketslno, frevno;
+-- The table (dbo.tblticketsalesb): key = fcoid, fyear, fbrid, ftickettypeid, fticketslno, fsuffix, frevno, fslno;
 -- fcuserid / fcuserdate = created by, fmuserid / fmuserdate = modified by.
 --
 -- Parameter names follow the screen: p_<element id of the form, in lower case>. p_pstr... are the logged-in values.
@@ -28,12 +28,12 @@ DROP PROCEDURE IF EXISTS dbo.sp_pageticketsalesb;
 
 CREATE OR REPLACE PROCEDURE dbo.sp_pageticketsalesb
 (
-    IN    p_strmode           varchar(1),
+    IN    p_strmode           varchar(2),
     IN    p_pstrcoid          varchar(3),
     IN    p_pstryear          varchar(4),
     IN    p_lkptkttype        varchar(4),
     IN    p_txttktslno        varchar(12),
-    IN    p_txtslno           smallint      DEFAULT 1,
+    IN    p_txtsuffix           varchar(2)    DEFAULT '1',
     IN    p_txtrevno          smallint      DEFAULT 0,
     IN    p_lkpbranch         varchar(3)    DEFAULT NULL,
     IN    p_dtpdate           date          DEFAULT NULL,
@@ -60,6 +60,7 @@ CREATE OR REPLACE PROCEDURE dbo.sp_pageticketsalesb
     IN    p_txtref4           varchar(30)   DEFAULT NULL,
     IN    p_pstruserid        varchar(30)   DEFAULT NULL,
     IN    p_dtpserverdate     timestamp     DEFAULT NULL,   -- the time of the save: the page gets it from /datetime/server-date and sends it
+    IN    p_txtslno         smallint      DEFAULT 1,      -- the customer line of the ticket
     INOUT p_result_cursor     refcursor     DEFAULT 'ticketsalesb_cursor'
 )
 LANGUAGE plpgsql
@@ -85,9 +86,9 @@ BEGIN
          WHERE b.fcoid = p_pstrcoid
            AND b.fbrid = p_lkpbranch
            AND b.ftickettypeid = p_lkptkttype
-           AND b.fticketslno = p_txttktslno AND b.fslno = p_txtslno
+           AND b.fticketslno = p_txttktslno AND b.fsuffix = p_txtsuffix
            AND b.frevno = p_txtrevno
-         ORDER BY b.fyear DESC;   -- the year is not needed to get a ticket: the newest year first
+         ORDER BY b.fyear DESC, b.fslno;   -- the year is not needed to get a ticket: the newest year first
 
     -- --------------------------------------------------------------- SAVE
     ELSIF p_strmode = 'S' THEN
@@ -104,7 +105,7 @@ BEGIN
            AND t.fyear = p_pstryear
            AND t.fbrid = p_lkpbranch
            AND t.ftickettypeid = p_lkptkttype
-           AND t.fticketslno = p_txttktslno AND t.fslno = p_txtslno
+           AND t.fticketslno = p_txttktslno AND t.fsuffix = p_txtsuffix
            AND t.frevno = p_txtrevno;
 
         IF NOT FOUND THEN
@@ -113,16 +114,17 @@ BEGIN
 
         IF EXISTS (SELECT 1 FROM dbo.tblticketsalesb
                     WHERE fcoid = p_pstrcoid AND fyear = p_pstryear AND fbrid = p_lkpbranch
-                      AND ftickettypeid = p_lkptkttype AND fticketslno = p_txttktslno AND fslno = p_txtslno AND frevno = p_txtrevno) THEN
-            RAISE EXCEPTION 'Only one customer line can be saved for a ticket';
+                      AND ftickettypeid = p_lkptkttype AND fticketslno = p_txttktslno AND fsuffix = p_txtsuffix AND frevno = p_txtrevno
+                      AND fslno = COALESCE(p_txtslno, 1)) THEN
+            RAISE EXCEPTION 'Customer line % of ticket ''%-%'' is saved already', COALESCE(p_txtslno, 1), p_lkptkttype, p_txttktslno;
         END IF;
 
         INSERT INTO dbo.tblticketsalesb
-               (fcoid, fyear, ftickettypeid, fticketslno, fslno, frevno, fbrid, fservicetypeid, fservicetypegroupid, fdate,
+               (fcoid, fyear, ftickettypeid, fticketslno, fsuffix, frevno, fslno, fbrid, fservicetypeid, fservicetypegroupid, fdate,
                 fcustomerid, fdivid, fbusinesstypeid, ftotfare, ftaxamt, fagencycharge, fvatamt, fscvatamt,
                 fbillingamt, fvatper, fh_agencycharge, fh_scvatamt, fmf, fmfwovat, fmfvatamt, fservicechargetype,
                 fservicechargeper, frefno, frefno2, frefno3, frefno4, fcuserid, fcuserdate)
-        VALUES (p_pstrcoid, p_pstryear, p_lkptkttype, p_txttktslno, COALESCE(p_txtslno, 1), p_txtrevno, p_lkpbranch,
+        VALUES (p_pstrcoid, p_pstryear, p_lkptkttype, p_txttktslno, COALESCE(p_txtsuffix, '1'), p_txtrevno, COALESCE(p_txtslno, 1), p_lkpbranch,
                 v_type, COALESCE(v_group, 'TKT'), p_dtpdate, BTRIM(p_lkplinecustomer), NULLIF(BTRIM(p_lkplinedivision), ''),
                 NULLIF(BTRIM(p_txtlinebtype), ''), p_txtlinefare, p_txtlinetax, p_txtlineschg, p_txtlinevatamt,
                 p_txtlineschgv, p_txtlineinvamt, p_txtlinevatper, p_txtlinehcharge, p_txtlinehscvatamt, p_txtlinemf,
@@ -139,7 +141,8 @@ BEGIN
 
         IF NOT EXISTS (SELECT 1 FROM dbo.tblticketsalesb
                         WHERE fcoid = p_pstrcoid AND fyear = p_pstryear AND fbrid = p_lkpbranch
-                          AND ftickettypeid = p_lkptkttype AND fticketslno = p_txttktslno AND fslno = p_txtslno AND frevno = p_txtrevno) THEN
+                          AND ftickettypeid = p_lkptkttype AND fticketslno = p_txttktslno AND fsuffix = p_txtsuffix AND frevno = p_txtrevno
+                          AND fslno = COALESCE(p_txtslno, 1)) THEN
             RAISE EXCEPTION 'The customer line of ticket ''%-%'' was changed or removed by someone else. Cancel and try again',
                             p_lkptkttype, p_txttktslno;
         END IF;
@@ -149,7 +152,7 @@ BEGIN
           INTO v_type, v_group
           FROM dbo.tblticketsales AS t
          WHERE t.fcoid = p_pstrcoid AND t.fyear = p_pstryear AND t.fbrid = p_lkpbranch
-           AND t.ftickettypeid = p_lkptkttype AND t.fticketslno = p_txttktslno AND t.fslno = p_txtslno
+           AND t.ftickettypeid = p_lkptkttype AND t.fticketslno = p_txttktslno AND t.fsuffix = p_txtsuffix
            AND t.frevno = p_txtrevno;
 
         UPDATE dbo.tblticketsalesb
@@ -183,8 +186,18 @@ BEGIN
            AND fyear = p_pstryear
            AND fbrid = p_lkpbranch
            AND ftickettypeid = p_lkptkttype
-           AND fticketslno = p_txttktslno AND fslno = p_txtslno
-           AND frevno = p_txtrevno;
+           AND fticketslno = p_txttktslno AND fsuffix = p_txtsuffix
+           AND frevno = p_txtrevno
+           AND fslno = COALESCE(p_txtslno, 1);
+
+    -- ------------------------------------------------------------- DELETE ONE LINE
+    ELSIF p_strmode = 'D1' THEN
+
+        DELETE FROM dbo.tblticketsalesb
+         WHERE fcoid = p_pstrcoid AND fyear = p_pstryear AND fbrid = p_lkpbranch
+           AND ftickettypeid = p_lkptkttype
+           AND fticketslno = p_txttktslno AND fsuffix = p_txtsuffix
+           AND frevno = p_txtrevno AND fslno = COALESCE(p_txtslno, 1);
 
     -- ------------------------------------------------------------- DELETE
     ELSIF p_strmode = 'D' THEN
@@ -194,7 +207,7 @@ BEGIN
            AND fyear = p_pstryear
            AND fbrid = p_lkpbranch
            AND ftickettypeid = p_lkptkttype
-           AND fticketslno = p_txttktslno AND fslno = p_txtslno
+           AND fticketslno = p_txttktslno AND fsuffix = p_txtsuffix
            AND frevno = p_txtrevno;
 
     ELSE
