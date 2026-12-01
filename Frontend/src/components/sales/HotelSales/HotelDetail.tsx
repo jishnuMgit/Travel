@@ -946,7 +946,7 @@ const HotelHeaderGroup: React.FC<
           className={inputClass}
         />
       </Field>
-            <div className="md:col-span-2"></div>
+            
 
       {/* <Field label="Service :" labelClassName={HC} className="md:col-span-2">
         <Combo
@@ -966,13 +966,13 @@ const HotelHeaderGroup: React.FC<
           className="w-full"
         />
       </Field> */}
-      <Field label="Service Type :" labelClassName={HE} className="md:col-span-2">
+      <Field label="Service Type :" labelClassName={HE} className="md:col-span-4 ml-40  ">
         <Combo
           id="lkpServiceType"
           options={carrierOptions}
           value={form.carrier}
           onChange={(v) => set("carrier", v)}
-          className="w-[80%] ml-7.5"
+          className="w-[100%] ml-7.5 "
         />
       </Field>
 
@@ -998,15 +998,15 @@ const HotelHeaderGroup: React.FC<
           className="w-[40%]"
         />
       </Field>
-            <div className="hidden md:col-span-2 md:block" />
+           
 
-      <Field label="Void :" labelClassName={HC} className="md:col-span-2 ml-6.5">
+      <Field label="Void :" labelClassName={HC} className="md:col-span-4 ml-46.5">
         <Combo
           id="lkpVoid"
           options={yesNoOptions}
           value={form.voidFlag}
           onChange={(v) => set("voidFlag", v)}
-          className="w-[40%]"
+          className="w-[45%]"
         />
       </Field>
 
@@ -1364,9 +1364,9 @@ const SupplierGroup: React.FC<PartProps & { supplierAmt: number }> = ({
      <Field
       label="Adults :"
       labelClassName={HC}
-      className="md:col-span-2 ml-14"
+      className="md:col-span-2 ml-13.5"
     >
-      <div className="w-18.5">
+      <div className="w-19.5">
         <IntInput
           id="txtAdults"
           value={form.adults}
@@ -1380,7 +1380,7 @@ const SupplierGroup: React.FC<PartProps & { supplierAmt: number }> = ({
       labelClassName={HD}
       className="md:col-span-2"
     >
-      <div className="w-16">
+      <div className="w-19.5">
         <IntInput
           id="txtChild"
           value={form.childs}
@@ -1392,9 +1392,9 @@ const SupplierGroup: React.FC<PartProps & { supplierAmt: number }> = ({
     <Field
       label="Infants :"
       labelClassName={HE}
-      className="md:col-span-2 lg:ml-25"
+      className="md:col-span-2 lg:ml-21"
     >
-      <div className="w-16">
+      <div className="w-19.5">
         <IntInput
           id="txtInfants"
           value={form.infants}
@@ -1453,14 +1453,14 @@ const SupplierGroup: React.FC<PartProps & { supplierAmt: number }> = ({
     <Field
       label="CC Type :"
       labelClassName={SC}
-      className="md:col-span-3 ml-35"
+      className="md:col-span-4 ml-35"
     >
       <Combo
         id="lkpCCType"
         options={ccTypeOptions}
         value={form.ccType}
         onChange={(v) => set("ccType", v)}
-        className="w-full "
+        className="w-19.5"
       />
     </Field>
 
@@ -1490,18 +1490,18 @@ const SupplierGroup: React.FC<PartProps & { supplierAmt: number }> = ({
           set("currency", v);
           if (v) set("rate", currencyRates[v] ?? "1.0000");
         }}
-        className="w-16 shrink-0"
+        className="w-19.5 shrink-0"
       />
 <div className="w-[20%]">
-  <input type="text" className="input-style w-[160px]" />
+  <input type="text" className="input-style w-40" />
 </div>
       {/*  */}
     </Field>
-
+ 
       <Field
         label="Supplier Amt. :"
         labelClassName={SC}
-        className="md:col-span-3 ml-12"
+        className="md:col-span-3 ml-9.5"
       >
         <MoneyInput
           id="txtSupplierAmtFc"

@@ -26,7 +26,7 @@ const inputClass =
   " w-full min-w-0 input-style";
 
 const readOnlyClass =
-  "h-[30px] w-full min-w-0 rounded-[4px] border border-[#cfd7df] bg-[#eef1f4] px-2 text-[12px] text-[#24364d] outline-none";
+  "h-[30px]  min-w-0 rounded-[4px] border border-[#cfd7df] bg-[#eef1f4] px-2 text-[12px] text-[#24364d] outline-none";
 type Option = { value: string; label: string };
 const panelClass = "border border-gray-300 rounded-sm bg-[#fcfdfe] p-3 ";
 const kbAccountOptions: Option[] = [
@@ -161,7 +161,7 @@ const TicketLinesFields: React.FC<{
       </div>
       </Field>
     </div>
-    <Field label="KB. Account :" labelClassName={LB} className="lg:col-span-3">
+    <Field label="KB. Account :" labelClassName={LB} className="lg:col-span-4">
       <div className="min-w-0 flex-1">
         <Select
           inputId="lkpKbAccount"
@@ -174,16 +174,16 @@ const TicketLinesFields: React.FC<{
         />
       </div>
     </Field>
-    <Field label="Profit Amt. :" labelClassName={LC} className="lg:col-span-2">
+    <Field label="Profit Amt. :" labelClassName={LC} className="lg:col-span-4">
       <input
         id="txtProfitAmt"
         readOnly
         tabIndex={-1}
         value={formatMoney(profitAmt)}
-        className={`${readOnlyClass} text-right`}
+        className={`${readOnlyClass} text-right w-[20%]`}
       />
     </Field>
-     <Field label="Post No. :" labelClassName={LA} className="min-w-0 md:col-span-2 lg:col-span-2 w-[80%]">
+     {/* <Field label="Post No. :" labelClassName={LA} className="min-w-0 md:col-span-2 lg:col-span-2 w-[80%] mr-10">
         <input
           id="txtPostNo"
           readOnly
@@ -191,10 +191,10 @@ const TicketLinesFields: React.FC<{
           value={form.txtPostNo}
           className={readOnlyClass}
         />
-      </Field>
+      </Field> */}
 
     {onAction && (
-      <div className="flex flex-col items-stretch justify-center gap-2 md:col-span-2 lg:col-span-2 lg:row-span-2 ml-15">
+      <div className="flex flex-col items-stretch justify-center gap-2 md:col-span-2 lg:col-span-2 lg:row-span-2 ml-21">
         <button
           id="btnCustomerAttach"
           type="button"
