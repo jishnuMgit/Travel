@@ -11,9 +11,6 @@ import selectComponents from "./selectComponents";
 import { validateTicketLines } from "../sales/TicketSales/ticketSalesValidation";
 import TicketLinesFields from "./TicketLinesFields";
 import { fieldSelectProps } from "./Combo";
-import HotelSalesAttachPage, { type AttachSavePayload } from "../../pages/Travel/Setup/HotelSalesAttachPage";
-import type { ServiceChargePolicyAttachment } from "../../utils/ServiceChargePolicyApi";
-import { UPLOAD_MAX_FILE_BYTES, UPLOAD_MAX_TOTAL_BYTES } from "../../utils/fileUpload";
 import {
   calcLineAmounts,
   calcPolicyCharge,
@@ -987,7 +984,8 @@ type TicketLinesPageProps = {
   embedded?: boolean;
   actionVariant?: "ticket" | "otherService";
   /** called for Fix, search, Delete, Print, Attach, Copy, CNJ, CC, INV, CI */
-  onAction?: (name: ActionName) => void;
+  /** extra: the customer name of the first customer line (the Customer Attach popup shows it in its heading) */
+  onAction?: (name: ActionName, extra?: { txtCustomerName?: string }) => void;
   /** called by Save with the filled customer lines and the detail fields */
   onSave?: (lines: TicketLinePayload[], detail: TicketDetailPayload) => void;
   /** called by Save before onSave with the lines and the detail fields: false stops the save (the form's rules, the old ValidateMe) */
@@ -996,6 +994,7 @@ type TicketLinesPageProps = {
   context?: TicketLinesContext;
   /** the CNJ button is enabled (CNJ. is Yes on the form) */
   cnjEnabled?: boolean;
+  attachEnabled?: boolean; // the Cust. Attach / Supp. Attach buttons work (Ticket Sales: only for a saved ticket)
   /** the Delete button deletes the saved ticket (the old form); without it Delete removes the highlighted line */
   onDeleteTicket?: () => void;
   /** a new number clears the grid and the lines' boxes (after a delete) */
@@ -1004,12 +1003,6 @@ type TicketLinesPageProps = {
   saveLabel?: string;
   /** a saved ticket to show: its customer line, Ref. 1-4, KB. Amt., KB. Account, INV. Note and Note (a new version loads it again) */
   loaded?: { version: number; ticket: LoadedTicket };
-  /** Customer Attach popup (the Ticket Sales screen keeps the files and sends them with the ticket) */
-  attachments?: ServiceChargePolicyAttachment[];
-  canOpenAttach?: () => boolean; // false = the popup does not open (the Ticket Type / Ticket No. are needed)
-  onAttachSave?: (rows: AttachSavePayload) => void;
-  loadAttachFile?: (slNo: number) => Promise<Blob>;
-  onAttachRemove?: (line: ServiceChargePolicyAttachment | null) => void | Promise<void>; // Yes of the delete line: deletes a saved file at once
   onClose?: () => void;
 };
 
@@ -1022,14 +1015,10 @@ const TicketLinesPage: React.FC<TicketLinesPageProps> = ({
   saveLabel = "Save",
   onDeleteTicket,
   cnjEnabled = false,
+  attachEnabled = true,
   clearVersion,
   context,
   loaded,
-  attachments = [],
-  canOpenAttach,
-  onAttachSave,
-  loadAttachFile,
-  onAttachRemove,
   onClose,
 }) => {
   const [rows, setRows] = useState<LineRow[]>(() => padLines([]));
@@ -1450,17 +1439,14 @@ const TicketLinesPage: React.FC<TicketLinesPageProps> = ({
       );
   };
 
-  /* Cust. Attach: the same attachment popup as Service Charge Policy (the look only: nothing is loaded or saved yet). */
-  const [attachOpen, setAttachOpen] = useState(false);
-
   const handleAction = async (name: ActionName) => {
     switch (name) {
       case "customerAttach":
-        if (context) {
-          if (!canOpenAttach || canOpenAttach()) setAttachOpen(true);
-          break;
-        }
-        onAction?.(name);
+        // the Ticket Sales screen opens its own Customer Attach popup (CustomerAttachModal); the heading names the customer
+        onAction?.(name, {
+          txtCustomerName:
+            customers.find((c) => c.fcsaccountid === rows.find((row) => row.lkpLineCustomer)?.lkpLineCustomer)?.fcsaccountname ?? "",
+        });
         break;
 
       case "save": {
@@ -1521,6 +1507,24 @@ const TicketLinesPage: React.FC<TicketLinesPageProps> = ({
             break;
           }
           if (result.confirm && !(await confirm({ message: result.confirm }))) break;
+        }
+
+        // 3) the References the customer needs: a Ref. ticked on the Customer screen must be filled in the ticket; "NIL" or "NA" is
+        //    fine when there is nothing to enter, a blank is not
+        if (context) {
+          const lineCustomers = lines.map((line) => customers.find((c) => c.fcsaccountid === line.lkpLineCustomer));
+          const refs = [
+            { no: 1, value: detailPayload.txtRef1, needed: lineCustomers.some((c) => c?.frefno1) },
+            { no: 2, value: detailPayload.txtRef2, needed: lineCustomers.some((c) => c?.frefno2) },
+            { no: 3, value: detailPayload.txtRef3, needed: lineCustomers.some((c) => c?.frefno3) },
+            { no: 4, value: detailPayload.txtRef4, needed: lineCustomers.some((c) => c?.frefno4) },
+          ];
+          const blank = refs.find((ref) => ref.needed && ref.value.trim() === "");
+          if (blank) {
+            notify.error(`Please input 'Ref. ${blank.no}' (Enter NIL or NA if there is none)`);
+            document.getElementById(`txtRef${blank.no}`)?.focus();
+            break;
+          }
         }
 
         onSave?.(lines, detailPayload);
@@ -1611,6 +1615,7 @@ const TicketLinesPage: React.FC<TicketLinesPageProps> = ({
         onAction={handleAction}
         kbAccountOptions={context ? kbAccountOptions : undefined}
         kbAmtDisabled={context !== undefined && !kbCustomer?.fkbaccountid}
+        attachEnabled={attachEnabled}
       />
       <TicketLinesActions
         onAction={handleAction}
@@ -1634,32 +1639,6 @@ const TicketLinesPage: React.FC<TicketLinesPageProps> = ({
           <section className="px-3.5 pb-3 pt-3">{body}</section>
         </main>
       </div>
-      {attachOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-3">
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-label="Ticket Sales - Customer Attach"
-            className="max-h-[95vh] w-full max-w-[1050px] overflow-auto bg-white shadow-xl"
-          >
-            <HotelSalesAttachPage
-              headerName="Ticket Sales - Customer Attach"
-              autoAddRow
-              confirmRemove
-              messageModal
-              onRemoveLine={onAttachRemove}
-              saveOnClose
-              saveMessage="Ticket Sales - Customer Attach files added"
-              attachments={attachments}
-              loadAttachmentFile={loadAttachFile}
-              maxFileBytes={UPLOAD_MAX_FILE_BYTES}
-              maxTotalBytes={UPLOAD_MAX_TOTAL_BYTES}
-              onClose={() => setAttachOpen(false)}
-              onSave={onAttachSave}
-            />
-          </section>
-        </div>
-      )}
     </div>
   );
 };

@@ -18,13 +18,13 @@
 --
 -- K7 (txtK7) is the purchase VAT amount of the supplier (the old txtTotPVATAmt, column fpvatamt).
 --
--- The table (dbo.tblticketsales): key = fcoid, fyear, fbrid, ftickettypeid, fticketslno, fslno (Sl. No.), frevno;
+-- The table (dbo.tblticketsales): key = fcoid, fyear, fbrid, ftickettypeid, fticketslno, fsuffix (Sl. No.), frevno;
 -- one Ticket No. can have several Sl. Nos (1, 2, ...): each is its own row here and in dbo.tblticketsalesb;
 -- fcuserid / fcuserdate = created by, fmuserid / fmuserdate = modified by.
 --
 -- Parameter names follow the screen: p_<element id of the form, in lower case>. p_pstr... are the logged-in values.
 -- The ORDER follows the screen too (from Ticket Type onwards): the parameters, the INSERT columns and the UPDATE are in the order
--- of the fields of the form: Ticket No. (lkpTktType, txtTktSLNo, txtSlNo), Airline, Branch, IATA, the details box, the route box,
+-- of the fields of the form: Ticket No. (lkpTktType, txtTktSLNo, txtSuffix), Airline, Branch, IATA, the details box, the route box,
 -- the amounts box (row by row), then KB. Amt., KB. Account, INV. Note and Note. The grid and Ref. 1-4 are in dbo.sp_pageticketsalesb.
 -- A different signature than an older install -> the old one is dropped first (CREATE OR REPLACE cannot rename or
 -- move arguments).
@@ -39,7 +39,7 @@ CREATE OR REPLACE PROCEDURE dbo.sp_pageticketsales
     IN    p_pstryear          varchar(4),
     IN    p_lkptkttype        varchar(4),
     IN    p_txttktslno        varchar(12),
-    IN    p_txtslno           smallint      DEFAULT 1,
+    IN    p_txtsuffix           varchar(2)    DEFAULT '1',
     IN    p_txtrevno          smallint      DEFAULT 0,
     IN    p_lkpairlineno      varchar(3)    DEFAULT NULL,
     IN    p_lkpbranch         varchar(3)    DEFAULT NULL,
@@ -132,7 +132,7 @@ BEGIN
          WHERE t.fcoid = p_pstrcoid
            AND t.fbrid = p_lkpbranch
            AND t.ftickettypeid = p_lkptkttype
-           AND t.fticketslno = p_txttktslno AND t.fslno = p_txtslno
+           AND t.fticketslno = p_txttktslno AND t.fsuffix = p_txtsuffix
            AND t.frevno = p_txtrevno
          ORDER BY t.fyear DESC;   -- the year is not needed to get a ticket: the newest year first
 
@@ -143,17 +143,14 @@ BEGIN
             RAISE EXCEPTION 'Please enter ''Date''';
         END IF;
 
-        -- the ticket type must exist (its own service type group is the fallback of the group below)
-        SELECT t.fservicetypegroupid
-          INTO v_group
-          FROM dbo.tbltickettype AS t
-         WHERE t.fcoid = p_pstrcoid
-           AND t.ftickettypeid = p_lkptkttype;
-
-        IF NOT FOUND THEN
+        -- the ticket type must exist
+        IF NOT EXISTS (SELECT 1 FROM dbo.tbltickettype AS t
+                        WHERE t.fcoid = p_pstrcoid
+                          AND t.ftickettypeid = p_lkptkttype) THEN
             RAISE EXCEPTION 'Ticket Type ''%'' does not exist', p_lkptkttype;
         END IF;
-        v_group := COALESCE(v_group, 'TKT');
+        -- a ticket is in the ticket group; the group of the Service Type box (below) wins when it has one
+        v_group := 'TKT';
 
         -- fservicetypeid = the Service Type box (lkpService); fservicetypegroupid is fetched from tblservicetype by that id
         v_group := COALESCE(dbo.getservicetypegroupid(p_pstrcoid, p_lkpservice), v_group);
@@ -178,12 +175,12 @@ BEGIN
 
             IF EXISTS (SELECT 1 FROM dbo.tblticketsales
                         WHERE fcoid = p_pstrcoid AND fyear = p_pstryear AND fbrid = p_lkpbranch
-                          AND ftickettypeid = p_lkptkttype AND fticketslno = p_txttktslno AND fslno = p_txtslno AND frevno = p_txtrevno) THEN
-                RAISE EXCEPTION 'Ticket ''%-%'' Sl. No. % already exists', p_lkptkttype, p_txttktslno, p_txtslno;
+                          AND ftickettypeid = p_lkptkttype AND fticketslno = p_txttktslno AND fsuffix = p_txtsuffix AND frevno = p_txtrevno) THEN
+                RAISE EXCEPTION 'Ticket ''%-%'' Sl. No. % already exists', p_lkptkttype, p_txttktslno, p_txtsuffix;
             END IF;
 
             INSERT INTO dbo.tblticketsales
-                   (fcoid, fyear, ftickettypeid, fticketslno, fslno, frevno, fservicetypeid, fservicetypegroupid, fairlineno,
+                   (fcoid, fyear, ftickettypeid, fticketslno, fsuffix, frevno, fservicetypeid, fservicetypegroupid, fairlineno,
                     fairlinecode, fbrid, fiatacode, fdate, fbspdate, ftraveldate, freturndate, fpnr, fdi,
                     fsupplierid, fpaysupplierid, fpaxname, fstaffid, fbgdsstaffid, fpaxtype, fpaxid, fvoid,
                     fserviceid, fgdsstaffid, fmobileno, femail, ftrip, ftourcode, froute, fclass, fdestid, fcnj,
@@ -191,7 +188,7 @@ BEGIN
                     fsupplieramtcash, fsellingamt, fcommtype, fcommper, fscommamt, fsupplieramtcc, ftaxamt, fcommamt,
                     fcommvatamt, fsupplieramtep, fpvatamt, fsupplieramt, fkbamt, fkbaccountid, finvnote, fnote,
                     fuserid, fuserdate, fcuserid, fcuserdate)
-            VALUES (p_pstrcoid, p_pstryear, p_lkptkttype, p_txttktslno, COALESCE(p_txtslno, 1), p_txtrevno, NULLIF(BTRIM(p_lkpservice), ''), v_group,
+            VALUES (p_pstrcoid, p_pstryear, p_lkptkttype, p_txttktslno, COALESCE(p_txtsuffix, '1'), p_txtrevno, NULLIF(BTRIM(p_lkpservice), ''), v_group,
                     NULLIF(BTRIM(p_lkpairlineno), ''), v_airlinecode, p_lkpbranch, NULLIF(BTRIM(p_lkpiata), ''),
                     p_dtpdate, v_bspdate, p_dtpflightdate, p_dtpreturndate, NULLIF(BTRIM(p_txtpnrno), ''),
                     NULLIF(BTRIM(p_lkpdi), ''), NULLIF(BTRIM(p_lkpsupplier), ''),
@@ -215,7 +212,7 @@ BEGIN
 
             IF NOT EXISTS (SELECT 1 FROM dbo.tblticketsales
                             WHERE fcoid = p_pstrcoid AND fyear = p_pstryear AND fbrid = p_lkpbranch
-                              AND ftickettypeid = p_lkptkttype AND fticketslno = p_txttktslno AND fslno = p_txtslno AND frevno = p_txtrevno) THEN
+                              AND ftickettypeid = p_lkptkttype AND fticketslno = p_txttktslno AND fsuffix = p_txtsuffix AND frevno = p_txtrevno) THEN
                 RAISE EXCEPTION 'Ticket ''%-%'' was changed or removed by someone else. Cancel and try again',
                                 p_lkptkttype, p_txttktslno;
             END IF;
@@ -282,7 +279,7 @@ BEGIN
                AND fyear = p_pstryear
                AND fbrid = p_lkpbranch
                AND ftickettypeid = p_lkptkttype
-               AND fticketslno = p_txttktslno AND fslno = p_txtslno
+               AND fticketslno = p_txttktslno AND fsuffix = p_txtsuffix
                AND frevno = p_txtrevno;
 
         END IF;
@@ -295,7 +292,7 @@ BEGIN
            AND fyear = p_pstryear
            AND fbrid = p_lkpbranch
            AND ftickettypeid = p_lkptkttype
-           AND fticketslno = p_txttktslno AND fslno = p_txtslno
+           AND fticketslno = p_txttktslno AND fsuffix = p_txtsuffix
            AND frevno = p_txtrevno;
 
     ELSE
