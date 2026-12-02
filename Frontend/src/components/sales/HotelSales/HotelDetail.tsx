@@ -421,7 +421,7 @@ const GroupBox: React.FC<{ children: React.ReactNode; className?: string }> = ({
 );
 
 const groupGrid =
-  "grid grid-cols-1 items-center gap-x-2 gap-y-1 sm:grid-cols-2 md:grid-cols-6 lg:grid-cols-12 ";
+  "grid grid-cols-1 items-center gap-x-2 gap-y-2 sm:grid-cols-2 md:grid-cols-6 lg:grid-cols-12 ";
 
 /** label + controls on one line; pass a width class so columns line up */
 const Field: React.FC<{
@@ -917,7 +917,7 @@ const HotelHeaderGroup: React.FC<
   <GroupBox>
     <div className={groupGrid}>
       {/* row 1 : Branch | Entry No. | Service | Service CP | Carrier */}
-      <Field label="Branch :" labelClassName={HA} className="md:col-span-4">
+      <Field label="Branch :" labelClassName={HA} className="md:col-span-4 ">
        <div className="min-w-62.5">
          <Combo
           id="lkpBranch"

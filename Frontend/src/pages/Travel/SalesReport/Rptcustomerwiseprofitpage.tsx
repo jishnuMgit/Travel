@@ -445,17 +445,19 @@ const LeftFilters: React.FC<PartProps> = ({ form, set }) => (
      row 3 : Order By box                | Travel / Tourism / All (bottom)   */
 const RightFilters: React.FC<PartProps> = ({ form, set }) => (
   <div className="grid w-70 shrink-0 grid-cols-2 content-between gap-3 max-[700px]:w-full">
+   
+    <PanelGroup
+      name="rdgCategory"
+      options={["Travel", "Tourism", "All"]}
+      value={form.categoryMode}
+      onChange={(v) => set("categoryMode", v)}
+      className="self-end"
+    />
     <PanelGroup
       name="rdgSR"
       options={["Sales", "Refund", "Sales & Refund","Net"]}
       value={form.saleMode}
       onChange={(v) => set("saleMode", v)}
-    />
-    <PanelGroup
-      name="rdgInvoiced"
-      options={["Not-Invoiced", "Invoiced", "All"]}
-      value={form.invoiceMode}
-      onChange={(v) => set("invoiceMode", v)}
     />
 
     <PanelGroup
@@ -464,6 +466,14 @@ const RightFilters: React.FC<PartProps> = ({ form, set }) => (
       value={form.regionMode}
       onChange={(v) => set("regionMode", v)}
     />
+    <PanelGroup
+      name="rdgInvoiced"
+      options={["Not-Invoiced", "Invoiced", "All"]}
+      value={form.invoiceMode}
+      onChange={(v) => set("invoiceMode", v)}
+    />
+
+   
     <PanelGroup
       name="rdgPayment"
       options={["Cash", "Credit", "All"]}
@@ -483,14 +493,10 @@ const RightFilters: React.FC<PartProps> = ({ form, set }) => (
         onChange={(v) => set("orderBy", v)}
         className="px-2.5"
       />
+      
     </div>
-    <PanelGroup
-      name="rdgCategory"
-      options={["Travel", "Tourism", "All"]}
-      value={form.categoryMode}
-      onChange={(v) => set("categoryMode", v)}
-      className="self-end"
-    />
+    
+   
   </div>
 );
 
