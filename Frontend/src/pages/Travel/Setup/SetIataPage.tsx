@@ -1,8 +1,11 @@
 import React, { useState } from "react";
 import Select from "react-select";
+import { IoMdClose } from "react-icons/io";
 import { toast } from "react-toastify";
 import selectComponents from "../../../components/common/selectComponents";
 import { fieldSelectProps } from "../../../components/common/Combo";
+import { deleteConfirm } from "../../../hooks/deleteMessage";
+import { useConfirmModal } from "../../../hooks/useConfirmModal";
 import { GRID_CELL_FOCUS_CLASS } from "../../../hooks/useGridCellFocus";
 import Header from "../../../components/common/Header";
 
@@ -10,11 +13,11 @@ import Header from "../../../components/common/Header";
    FILE MAP
    1. Types, constants, sample options (replace with your API data)
    2. Styles shared with the Budget / Staff / IATA pages
-   3. SetIataGrid : IATA Code | IATA Name | Supplier (lookup) | Position
+   3. SetIataGrid : IATA Code | IATA Name | Supplier (lookup) | Position | Delete
    4. SetIataPage : owns the state and renders the grid + Save / Clear
 
    Layout (from the sketch, table tblIATA):
-     grid : IATA Code | IATA Name | Supplier (dropdown) | Position
+     grid : IATA Code | IATA Name | Supplier (dropdown) | Position | [X]
      [Save] [Clear]
    ===================================================================== */
 
@@ -120,20 +123,24 @@ const tableClass =
   "w-full table-fixed border-collapse text-[12px] text-[#24364d]";
 const textInputClass =
   "h-6.5 w-full bg-transparent px-2 text-[12px] text-[#24364d] outline-none focus:bg-white focus:ring-1 focus:ring-inset focus:ring-[#91a7b9]";
+const iconButtonClass =
+  "inline-flex h-6.25 w-full items-center justify-center disabled:cursor-not-allowed disabled:opacity-40";
 
 /* ---------------------------------------------------------------------
-   3. GRID: IATA Code, IATA Name, Supplier (dropdown), Position
+   3. GRID: IATA Code, IATA Name, Supplier (dropdown), Position, Delete
    --------------------------------------------------------------------- */
 const SetIataGrid: React.FC<{
   lines: IataLine[];
   onChange: (key: number, patch: Partial<IataLine>) => void;
-}> = ({ lines, onChange }) => {
+  onDelete: (line: IataLine, index: number) => void;
+}> = ({ lines, onChange, onDelete }) => {
   const cols = (gutter: boolean) => (
     <colgroup>
       <col className="w-32.5" />
       <col />
       <col className="w-45" />
       <col className="w-15" />
+      <col className="w-10" />
       {gutter && <col className="w-2.5" />}
     </colgroup>
   );
@@ -149,6 +156,7 @@ const SetIataGrid: React.FC<{
             <th className={thClass}>IATA Name</th>
             <th className={thClass}>BSP Account</th>
             <th className={thClass}>Position</th>
+            <th className={`${thClass} text-center`}></th>
             <th className={`${thClass} p-0`} />
           </tr>
         </thead>
@@ -217,6 +225,20 @@ const SetIataGrid: React.FC<{
                     className={textInputClass}
                   />
                 </td>
+
+                {/* Delete */}
+                <td className={`${tdClass} text-center`}>
+                  <button
+                    type="button"
+                    aria-label={`Delete line ${index + 1}`}
+                    title="Delete line"
+                    onClick={() => onDelete(line, index)}
+                    disabled={isEmptyLine(line)}
+                    className={`${iconButtonClass} text-red-600 hover:bg-red-50 hover:text-red-700`}
+                  >
+                    <IoMdClose size={17} />
+                  </button>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -230,6 +252,8 @@ const SetIataGrid: React.FC<{
    4. MAIN PAGE : owns the state and renders the parts
    --------------------------------------------------------------------- */
 const SetIataPage: React.FC = () => {
+  const { confirm, dialog: confirmDialog } = useConfirmModal();
+
   /* TODO: load the saved rows from your API (tblIATA) and pass them
      through padLines() when setting the initial state */
   const [lines, setLines] = useState<IataLine[]>(() => padLines([]));
@@ -242,6 +266,23 @@ const SetIataPage: React.FC = () => {
         prev.map((line) => (line.key === key ? { ...line, ...patch } : line)),
       ),
     );
+  };
+
+  /* DELETE INDIVIDUAL ROW (asks for confirmation first) */
+  const deleteLine = async (line: IataLine, index: number) => {
+    const confirmed = await confirm(
+      deleteConfirm(
+        `Do you want to Delete Line ${index + 1}?`,
+        "IATA - BSP Account",
+      ),
+    );
+
+    if (!confirmed) return;
+
+    /* TODO: call your delete API here with line.code */
+
+    setLines((prev) => padLines(prev.filter((l) => l.key !== line.key)));
+    setError("");
   };
 
   const handleSave = () => {
@@ -280,10 +321,14 @@ const SetIataPage: React.FC = () => {
     <div className="flex min-h-screen w-full items-start justify-center bg-white px-4 py-4">
       <div className="min-h-fit w-full max-w-200 bg-white p-0">
         <main className="w-full overflow-hidden border border-gray-400 bg-white">
-          <Header Name="IATA - BSP Account"/>
+          <Header Name="IATA - BSP Account" />
 
-          <section className="flex flex-col gap-3 px-3.5 pb-6 pt-3">
-            <SetIataGrid lines={lines} onChange={updateLine} />
+          <section className="flex flex-col gap-3 px-3 pb-3 pt-3">
+            <SetIataGrid
+              lines={lines}
+              onChange={updateLine}
+              onDelete={(line, index) => void deleteLine(line, index)}
+            />
 
             {error && (
               <p role="alert" className="m-0 text-[12px] text-[#c0392b]">
@@ -300,18 +345,20 @@ const SetIataPage: React.FC = () => {
               >
                 <u>S</u>ave
               </button>
-              <button
+              {/* <button
                 id="btnClear"
                 type="button"
                 onClick={handleClear}
                 className="btn-style"
               >
                 <u>C</u>lear
-              </button>
+              </button> */}
             </div>
           </section>
         </main>
       </div>
+
+      {confirmDialog}
     </div>
   );
 };

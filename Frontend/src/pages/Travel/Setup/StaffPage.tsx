@@ -800,6 +800,7 @@ const StaffPage: React.FC = () => {
       return;
     }
     setError("");
+    console.log(lines)
     /* TODO: call your save API here with `lines` and `gdsByStaff` */
     toast.success("Staff saved successfully.");
   };

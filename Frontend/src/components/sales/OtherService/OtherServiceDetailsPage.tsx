@@ -739,7 +739,7 @@ const CarHeaderGroup: React.FC<PartProps & { onFind: () => void }> = ({
   <GroupBox>
     <div className={groupGrid}>
       {/* row 1 : Branch | Entry No. | Service | Service CP */}
-      <Field label="Branch :" labelClassName={LL} className="lg:col-span-4">
+      <Field label="Branch :" labelClassName={LL} className="lg:col-span-4 ">
         <Combo
           id="lkpBranch"
           options={branchOptions}
@@ -770,7 +770,7 @@ const CarHeaderGroup: React.FC<PartProps & { onFind: () => void }> = ({
           options={serviceOptions}
           value={form.service}
           onChange={(v) => set("service", v)}
-          className="w-18 shrink-0"
+          className="w-full shrink-0"
         />
       </Field>
       
@@ -794,7 +794,7 @@ const CarHeaderGroup: React.FC<PartProps & { onFind: () => void }> = ({
         </div>
       </Field>
      
-      <Field label="D/I :" labelClassName={LR1} className="lg:col-span-3  lg:-ml-13">
+      <Field label="D/I :" labelClassName={LR1} className="lg:col-span-2  lg:-ml-13">
         <Combo
           id="lkpDI"
           options={diOptions}
@@ -803,8 +803,8 @@ const CarHeaderGroup: React.FC<PartProps & { onFind: () => void }> = ({
           className="w-18 shrink-0"
         />
       </Field>
-     <div className="lg:col-span-5 flex lg:-ml-22 gap-3 ">
- <Field label="City :" labelClassName={LR2} className=" lg:w-[64.7%]  ">
+     <div className="lg:col-span-5 flex ml-5 gap-3 ">
+ <Field label="City :" labelClassName={LR2} className=" lg:w-[78.5%]  ">
               <Combo     id="lkpCity"
           options={cityOptions} value={null}             
                               />
@@ -817,7 +817,14 @@ const CarHeaderGroup: React.FC<PartProps & { onFind: () => void }> = ({
               <FaPlus />       
               </button>        
    </div>
-
+<Field label="Void :" labelClassName="" className="  absolute right-11.5 w-[140px] top-28">
+        <Combo
+          id="lkpVoid"
+          options={yesNoOptions}
+          value={form.voidFlag}
+          onChange={(v) => set("voidFlag", v)}
+        />
+      </Field>
   
    
 
@@ -844,14 +851,7 @@ const CarHeaderGroup: React.FC<PartProps & { onFind: () => void }> = ({
           onChange={(v) => set("country", v)}
         />
       </Field>
-      <Field label="Void :" labelClassName="w-[44px]" className="lg:col-span-2">
-        <Combo
-          id="lkpVoid"
-          options={yesNoOptions}
-          value={form.voidFlag}
-          onChange={(v) => set("voidFlag", v)}
-        />
-      </Field>
+      
 
       {/* row 4 : Drop Point | Pick Up Time | Flight No. */}
       <Field
@@ -931,10 +931,10 @@ const CarHeaderGroup: React.FC<PartProps & { onFind: () => void }> = ({
           className={inputClass}
         />
       </Field>
-      <Field label="Post No. :" labelClassName={LR1} className="lg:col-span-3">
+      {/* <Field label="Post No. :" labelClassName={LR1} className="lg:col-span-3">
         <ReadOnlyBox id="txtPostNo" value="" />
       </Field>
-      <div className="hidden lg:col-span-3 lg:block" />
+      <div className="hidden lg:col-span-3 lg:block" /> */}
 
       {/* row 7 : Adults | Childs | Infants | Staff */}
       <Field label="Adults :" labelClassName={LL} className="lg:col-span-2">
@@ -976,7 +976,7 @@ const CarHeaderGroup: React.FC<PartProps & { onFind: () => void }> = ({
           nameOptions={staffNameOptions}
           value={form.staff}
           onChange={(v) => set("staff", v)}
-          idWidth="w-[72px]"
+          idWidth="w-[120px]"
           containerClassName="flex min-w-0 flex-1 items-center gap-1.5"
         />
       </Field>
@@ -1001,7 +1001,7 @@ const CarHeaderGroup: React.FC<PartProps & { onFind: () => void }> = ({
           options={fopOptions}
           value={form.fop}
           onChange={(v) => set("fop", v)}
-          className="w-27.5 shrink-0"
+          className="w-[120px] shrink-0"
         />
       </Field>
       <Field label="CC Type :" labelClassName={LR2} className="lg:col-span-3">
@@ -1010,7 +1010,7 @@ const CarHeaderGroup: React.FC<PartProps & { onFind: () => void }> = ({
           options={ccTypeOptions}
           value={form.ccType}
           onChange={(v) => set("ccType", v)}
-          className="w-24 shrink-0"
+          className="w-[120px] shrink-0"
         />
       </Field>
 
@@ -1035,13 +1035,13 @@ const CarHeaderGroup: React.FC<PartProps & { onFind: () => void }> = ({
           />
         </div>
       </Field>
-      <Field
+      {/* <Field
         label="Additional Service :"
         labelClassName={LR1}
         className="sm:col-span-2 lg:col-span-6"
       >
         <ReadOnlyBox id="txtAdditionalService" value="" />
-      </Field>
+      </Field> */}
     </div>
   </GroupBox>
 );
@@ -1076,7 +1076,7 @@ const CarSupplierGroup: React.FC<PartProps & { supplierAmt: number }> = ({
             nameOptions={supplierNameOptions}
             value={form.supplier}
             onChange={(v) => set("supplier", v)}
-            idWidth="w-[110px]"
+            idWidth="w-[120px]"
             containerClassName="flex min-w-0 flex-1 items-center gap-1.5"
           />
         </Field>
@@ -1159,7 +1159,7 @@ const CarSupplierGroup: React.FC<PartProps & { supplierAmt: number }> = ({
             nameOptions={supPaymentNameOptions}
             value={form.supPayment}
             onChange={(v) => set("supPayment", v)}
-            idWidth="w-[110px]"
+            idWidth="w-[120px]"
             containerClassName="flex min-w-0 flex-1 items-center gap-1.5"
           />
   </Field>

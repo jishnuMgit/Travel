@@ -519,7 +519,7 @@ const ActionButton: React.FC<ActionButtonProps> = ({
     onClick={onClick}
     disabled={disabled}
     className={`btn-style min-w-20 disabled:cursor-not-allowed disabled:opacity-50 ${
-      compact ? "h-8.5! min-w-20!  px-2! text-[12px]!" : ""
+      compact ? "" : ""
     }`}
   >
     {label}
@@ -786,6 +786,7 @@ const TicketLinesPage: React.FC<TicketLinesPageProps> = ({
           throw new Error("Function not implemented.");
         } }      />
       <TicketLinesFields
+      page={"other"}
         form={detail}
         set={set}
         profitAmt={profitAmt}
