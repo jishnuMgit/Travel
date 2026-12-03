@@ -334,13 +334,11 @@ const RptDailyPage: React.FC = () => {
                     { value: "Summary", label: "Summary" },
                   ]}
                 />
-                <div className="flex min-w-0 items-center gap-2">
+                <div className="flex min-w-0 items-center justify-center mt-10 gap-2">
                   <ActionButton onClick={handlePrint}>
                     <u>P</u>rint
                   </ActionButton>
-                  <ActionButton onClick={handleClose}>
-                    <u>C</u>lose
-                  </ActionButton>
+                 
                   <label className="flex cursor-pointer items-center gap-1 whitespace-nowrap text-[12px] text-[#30465d]">
                     <input
                       type="checkbox"
@@ -359,17 +357,6 @@ const RptDailyPage: React.FC = () => {
                 Row 2: Not-Invoiced/Invoiced/All  | Sales/Refund/Sales & Refund/Net */}
             <div className="grid grid-cols-2 items-start gap-2.5">
               <RadioGroup
-                name="rdgDI"
-                value={travelType}
-                onChange={setTravelType}
-                className="w-full"
-                options={[
-                  { value: "Domestic", label: "Domestic" },
-                  { value: "International", label: "International" },
-                  { value: "All", label: "All" },
-                ]}
-              />
-              <RadioGroup
                 name="rdgSubModule"
                 value={salesCategory}
                 onChange={setSalesCategory}
@@ -377,17 +364,6 @@ const RptDailyPage: React.FC = () => {
                 options={[
                   { value: "Travel", label: "Travel" },
                   { value: "Tourism", label: "Tourism" },
-                  { value: "All", label: "All" },
-                ]}
-              />
-              <RadioGroup
-                name="rdgInvoice"
-                value={invoiceStatus}
-                onChange={setInvoiceStatus}
-                className="w-full"
-                options={[
-                  { value: "Not-Invoiced", label: "Not-Invoiced" },
-                  { value: "Invoiced", label: "Invoiced" },
                   { value: "All", label: "All" },
                 ]}
               />
@@ -403,6 +379,30 @@ const RptDailyPage: React.FC = () => {
                   { value: "Net", label: "Net" },
                 ]}
               />
+              <RadioGroup
+                name="rdgDI"
+                value={travelType}
+                onChange={setTravelType}
+                className="w-full"
+                options={[
+                  { value: "Domestic", label: "Domestic" },
+                  { value: "International", label: "International" },
+                  { value: "All", label: "All" },
+                ]}
+              />
+             
+              <RadioGroup
+                name="rdgInvoice"
+                value={invoiceStatus}
+                onChange={setInvoiceStatus}
+                className="w-full"
+                options={[
+                  { value: "Not-Invoiced", label: "Not-Invoiced" },
+                  { value: "Invoiced", label: "Invoiced" },
+                  { value: "All", label: "All" },
+                ]}
+              />
+              
             </div>
           </div>
         </section>
