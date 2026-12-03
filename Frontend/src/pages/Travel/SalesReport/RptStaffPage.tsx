@@ -10,6 +10,7 @@ import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
+import Header from "../../../components/common/Header";
 
 dayjs.extend(customParseFormat);
 
@@ -224,7 +225,7 @@ const ActionButton: React.FC<{
   <button
     type="button"
     onClick={onClick}
-    className="flex h-10 min-w-22.5 items-center justify-center rounded-sm border border-[#a9c8ed] bg-linear-to-b from-white to-[#edf3f9] px-4.5 text-[13px] text-green-700 hover:from-[#f7fbff] hover:to-[#e4eff9] active:translate-y-px"
+    className="btn-style"
   >
     {children}
   </button>
@@ -281,11 +282,7 @@ const StaffSalesPage: React.FC = () => {
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <div className="min-h-screen w-full bg-white p-2.5">
         <main className="mx-auto w-full max-w-222 overflow-visible rounded-[3px] border border-[#9ca9b8] bg-white shadow-sm">
-          <header className="flex h-8.25 items-center rounded-t-xs bg-[#9fe0bd] px-4">
-            <h1 className="m-0 text-[16px] font-medium text-[#24435b]">
-              Staff Sales
-            </h1>
-          </header>
+          <Header Name="Staff Sales"/>
 
           <section className="px-3 pb-4 pt-4">
             <div className="grid grid-cols-[minmax(0,1fr)_280px] items-start gap-x-4">
@@ -474,11 +471,11 @@ const StaffSalesPage: React.FC = () => {
                       onChange={() => setDetailMode("Summary")}
                     />
                   </RadioPanel>
-                  <div className="flex min-w-0 items-center gap-2">
+                  <div className="flex min-w-0 items-center justify-center gap-2">
                     <ActionButton onClick={handlePrint}>
                       <u>P</u>rint
                     </ActionButton>
-                    <ActionButton onClick={handleClose}>Close</ActionButton>
+                   
                   </div>
                 </div>
               </div>
@@ -512,6 +509,33 @@ const StaffSalesPage: React.FC = () => {
                   />
                 </RadioPanel>
 
+                
+<RadioPanel className="w-full">
+                  <CustomRadio
+                    name="rdgSubModule"
+                    value="Travel"
+                    label="Travel"
+                    checked={salesCategory === "Travel"}
+                    onChange={() => setSalesCategory("Travel")}
+                  />
+                  <CustomRadio
+                    name="rdgSubModule"
+                    value="Tourism"
+                    label="Tourism"
+                    checked={salesCategory === "Tourism"}
+                    onChange={() => setSalesCategory("Tourism")}
+                  />
+                  <CustomRadio
+                    name="rdgSubModule"
+                    value="All"
+                    label="All"
+                    checked={salesCategory === "All"}
+                    onChange={() => setSalesCategory("All")}
+                  />
+                </RadioPanel>
+                {/* empty cell so Travel sits under Sales */}
+                <div />
+
                 <RadioPanel className="w-full">
                   <CustomRadio
                     name="rdgSR"
@@ -542,34 +566,29 @@ const StaffSalesPage: React.FC = () => {
                     onChange={() => setResultType("Net")}
                   />
                 </RadioPanel>
-
-                {/* empty cell so Travel sits under Sales */}
-                <div />
-
-                <RadioPanel className="w-full">
+ <RadioPanel className="w-full">
                   <CustomRadio
-                    name="rdgSubModule"
-                    value="Travel"
-                    label="Travel"
-                    checked={salesCategory === "Travel"}
-                    onChange={() => setSalesCategory("Travel")}
+                    name="rdgInvoiced"
+                    value="Not-Invoiced"
+                    label="Not-Invoiced"
+                    checked={invoiceStatus === "Not-Invoiced"}
+                    onChange={() => setInvoiceStatus("Not-Invoiced")}
                   />
                   <CustomRadio
-                    name="rdgSubModule"
-                    value="Tourism"
-                    label="Tourism"
-                    checked={salesCategory === "Tourism"}
-                    onChange={() => setSalesCategory("Tourism")}
+                    name="rdgInvoiced"
+                    value="Invoiced"
+                    label="Invoiced"
+                    checked={invoiceStatus === "Invoiced"}
+                    onChange={() => setInvoiceStatus("Invoiced")}
                   />
                   <CustomRadio
-                    name="rdgSubModule"
+                    name="rdgInvoiced"
                     value="All"
                     label="All"
-                    checked={salesCategory === "All"}
-                    onChange={() => setSalesCategory("All")}
+                    checked={invoiceStatus === "All"}
+                    onChange={() => setInvoiceStatus("All")}
                   />
                 </RadioPanel>
-
                 <RadioPanel className="w-full">
                   <CustomRadio
                     name="rdgDI"
@@ -594,29 +613,7 @@ const StaffSalesPage: React.FC = () => {
                   />
                 </RadioPanel>
 
-                <RadioPanel className="w-full">
-                  <CustomRadio
-                    name="rdgInvoiced"
-                    value="Not-Invoiced"
-                    label="Not-Invoiced"
-                    checked={invoiceStatus === "Not-Invoiced"}
-                    onChange={() => setInvoiceStatus("Not-Invoiced")}
-                  />
-                  <CustomRadio
-                    name="rdgInvoiced"
-                    value="Invoiced"
-                    label="Invoiced"
-                    checked={invoiceStatus === "Invoiced"}
-                    onChange={() => setInvoiceStatus("Invoiced")}
-                  />
-                  <CustomRadio
-                    name="rdgInvoiced"
-                    value="All"
-                    label="All"
-                    checked={invoiceStatus === "All"}
-                    onChange={() => setInvoiceStatus("All")}
-                  />
-                </RadioPanel>
+               
               </div>
             </div>
           </section>
