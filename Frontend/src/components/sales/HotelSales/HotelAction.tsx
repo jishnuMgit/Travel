@@ -45,7 +45,7 @@ const HotelActions: React.FC<{
   onCancel: () => void;
   onClose: () => void;
 }> = ({ onAction, onSave, onSearch, onCancel, onClose }) => (
-  <div className="flex flex-col items-stretch gap-3  bg-white p-3 md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-x-6 md:gap-y-2">
+  <div className="flex flex-col items-stretch gap-3  bg-white  md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-x-6 md:gap-y-2">
     <div className="flex flex-wrap gap-2">
       <ActionButton
         id="btnCopy"
