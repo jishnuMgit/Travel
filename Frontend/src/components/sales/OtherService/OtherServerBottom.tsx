@@ -281,8 +281,8 @@ const TicketLinesGrid: React.FC<{
           <col className="w-11" />   {/* Line */}
           <col className="w-25" />   {/* Customer ID */}
           <col className="min-w-60" /> {/* Customer Name */}
-          <col className="w-21" />   {/* Division */}
-          <col className="w-15" />   {/* Type */}
+          <col className="w-26" />   {/* Division */}
+          <col className="w-[100px]" />   {/* Type */}
           <col className="w-21" />   {/* Supp. Amt. */}
           <col className="w-21" />   {/* CD. Amt. */}
           <col className="w-21" />   {/* S. Chg. */}
@@ -299,7 +299,7 @@ const TicketLinesGrid: React.FC<{
             <th className={`${th} text-left`}>Customer ID</th>
             <th className={`${th} text-left`}>Customer Name</th>
             <th className={`${th} text-left`}>Division</th>
-            <th className={`${th} text-left`}>B.Type</th>
+            <th className={`${th} text-left`}>Business.Type</th>
             <th className={`${th} text-right`}>Supp. Amt.</th>
             <th className={`${th} text-right`}>CD. Amt.</th>
             <th className={`${th} text-right`}>S. Chg.</th>
@@ -776,7 +776,8 @@ const TicketLinesPage: React.FC<TicketLinesPageProps> = ({
 
   const body = (
     <div className="flex flex-col gap-3  ">
-      <TicketLinesGrid
+     <div className="border border-gray-300 p-2 -mt-3">
+       <TicketLinesGrid
         rows={rows}
         activeKey={activeKey}
         onActivate={setActiveKey}
@@ -785,6 +786,8 @@ const TicketLinesPage: React.FC<TicketLinesPageProps> = ({
         onMoneyChange={(key, field, value) => updateRow(key, { [field]: value })} onTypeChange={function (): void {
           throw new Error("Function not implemented.");
         } }      />
+     </div>
+
       <TicketLinesFields
       page={"other"}
         form={detail}
@@ -803,9 +806,9 @@ const TicketLinesPage: React.FC<TicketLinesPageProps> = ({
   if (embedded) return body;
 
   return (
-    <div className="flex min-h-fit w-full items-start justify-center bg-white px-4 pb-3 ">
+    <div className="flex min-h-fit w-full items-start justify-center bg-white pb-3 ">
       <div className="min-h-fit w-full max-w-375 bg-white p-0">
-        <main className="w-full overflow-hidden border border-gray-300 rounded-sm shadow-sm bg-white -mt-3">
+        <main className="w-full overflow-hidden  rounded-sm shadow-sm bg-white -mt-3">
           
           <section className="px-3.5 pb-3 pt-3">{body}</section>
         </main>
