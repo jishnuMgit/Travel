@@ -8,7 +8,7 @@ import customParseFormat from "dayjs/plugin/customParseFormat";
 import Header from "../../common/Header";
 import { Combo, PairCombo, type Option } from "../../common/Combo";
 import selectComponents from "../../common/selectComponents";
-import TicketLinesPage from "./OtherServerBottom";
+import TicketLinesPage from "./OtherServiceBottom";
 import { FaPlus } from "react-icons/fa";
 
 dayjs.extend(customParseFormat);

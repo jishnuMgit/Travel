@@ -757,8 +757,6 @@ type GridColumn<R> = {
   total?: { format: "int" | "money" }; // shows a totals box under this column
 };
 
-const SCROLLBAR_GUTTER = "w-[10px]"; // same as the 10px bar in niceScrollbar
-
 const alignClass = { left: "text-left", right: "text-right", center: "text-center" };
 
 const thClass =
@@ -786,13 +784,12 @@ function ScrollGrid<R>({
   rowsHeightClass?: string;
   minWidthClass?: string;
 }) {
-  const cols = (gutter: boolean) => (
+  const cols = () => (
     <colgroup>
       <col className="w-5.5" />
       {columns.map((c) => (
         <col key={c.id} className={c.width} />
       ))}
-      {gutter && <col className={SCROLLBAR_GUTTER} />}
     </colgroup>
   );
 
@@ -803,8 +800,11 @@ function ScrollGrid<R>({
     >
       <div className={minWidthClass}>
         {/* header (fixed) */}
-        <table className={gridTableClass}>
-          {cols(true)}
+        <table
+          className={gridTableClass}
+          style={{ width: "calc(100% - 12px)" }}
+        >
+          {cols()}
           <thead>
             <tr>
               <th className={thClass} />
@@ -816,7 +816,6 @@ function ScrollGrid<R>({
                   {c.header}
                 </th>
               ))}
-              <th className={`${thClass} p-0`} />
             </tr>
           </thead>
         </table>
@@ -826,7 +825,7 @@ function ScrollGrid<R>({
           className={`${rowsHeightClass} overflow-x-hidden overflow-y-scroll bg-white ${niceScrollbar}`}
         >
           <table className={gridTableClass}>
-            {cols(false)}
+            {cols()}
             <tbody>
               {rows.map((row, index) => {
                 const key = getKey(row);
@@ -856,8 +855,11 @@ function ScrollGrid<R>({
         </div>
 
         {/* totals (fixed under the rows) */}
-        <table className={gridTableClass}>
-          {cols(true)}
+        <table
+          className={gridTableClass}
+          style={{ width: "calc(100% - 12px)" }}
+        >
+          {cols()}
           <tfoot>
             <tr>
               <td className="border border-[#B7ECD0] bg-[#eef1f4]" />
@@ -886,7 +888,6 @@ function ScrollGrid<R>({
                   />
                 ),
               )}
-              <td className="border border-[#B7ECD0] bg-[#eef1f4] p-0" />
             </tr>
           </tfoot>
         </table>
@@ -1692,8 +1693,8 @@ const CustomersGroup: React.FC<{
     },
     {
       id: "type",
-      header: "B.Type",
-      width: "w-[84px]",
+      header: "Business.Type",
+      width: "w-[100px]",
       render: (row) => (
         <TextCell
           label="Type"

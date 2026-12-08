@@ -368,9 +368,7 @@ const RptAirlinePage: React.FC = () => {
                       <u>P</u>rint
                     </ActionButton>
 
-                    <ActionButton onClick={handleClose}>
-                      Close
-                    </ActionButton>
+                   
                   </div>
                 </div>
               </div>

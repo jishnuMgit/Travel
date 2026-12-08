@@ -371,20 +371,24 @@ const TicketLinesFields: React.FC<{
       {/* Column 2 : Ref. 3 / Ref. 4 / Note */}
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <Field label="Ref. 3 :" htmlFor="txtRef3" labelClassName={L2}>
-          <input
+          <div className="w-[90%]">
+            <input
             id="txtRef3"
             value={form.txtRef3}
             onChange={(e) => set("txtRef3", e.target.value)}
             className={inputClass}
           />
+          </div>
         </Field>
         <Field label="Ref. 4 :" htmlFor="txtRef4" labelClassName={L2}>
-          <input
+         <div className="w-[90%]">
+           <input
             id="txtRef4"
             value={form.txtRef4}
             onChange={(e) => set("txtRef4", e.target.value)}
             className={inputClass}
           />
+         </div>
         </Field>
         {/* Note : 220% of its normal width (20% more than before) */}
         <Field label="Note :" htmlFor="txtNote" labelClassName={L2}>
@@ -403,7 +407,7 @@ const TicketLinesFields: React.FC<{
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="flex min-w-0 items-center gap-3">
           {/* KB. Amt. */}
-          <div className="w-[190px] shrink-0">
+          <div className="w-[190px] shrink-0 -ml-12">
             <Field label="KB. Amt. :" htmlFor="txtKbAmt" labelClassName={L3}>
               <div className="w-[30%] min-w-[100px] shrink-0">
                 <input
@@ -427,7 +431,7 @@ const TicketLinesFields: React.FC<{
 
           {/* Profit Amt. : moved next to KB. Amt. */}
           <div className="min-w-0 flex-1">
-            <Field label="Profit Amt. :" labelClassName={L4}>
+            <Field label="Profit Amt. :" labelClassName={`${L4} ml-12`}>
               <input
                 id="txtProfitAmt"
                 readOnly
@@ -440,8 +444,8 @@ const TicketLinesFields: React.FC<{
         </div>
 
         {/* KB. Account : 120% of its normal width */}
-        <Field label="KB. Account :" labelClassName={L3}>
-          <div className="w-[100%] min-w-0 shrink-0">
+        <Field label="KB. Account :" labelClassName={`${L3}  -ml-12`}>
+          <div className="w-[100%] min-w-0 shrink-0 ">
             <Select
               inputId="lkpKbAccount"
               instanceId="lkpKbAccount"
@@ -462,14 +466,14 @@ const TicketLinesFields: React.FC<{
 
       {/* Column 4 : attach buttons (spacer keeps them on rows 2 and 3) */}
       {onAction && (
-        <div className="flex min-w-0 flex-col gap-2 lg:w-[140px] lg:shrink-0">
+        <div className="flex min-w-0 flex-col gap-2 -ml-6 lg:w-[140px] lg:shrink-0 -mt-9">
           <div className="hidden h-[30px] lg:block" aria-hidden="true" />
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-1 ml-5">
             <button
               id="btnCustomerAttach"
               type="button"
               onClick={() => onAction("customerAttach")}
-              className="btn-style h-[30px] min-w-0 whitespace-nowrap px-2 text-[12px]"
+              className="btn-style h-[30px] max-w-30 whitespace-nowrap px-2 text-[12px]"
             >
               Cust. Attach
             </button>
@@ -477,7 +481,7 @@ const TicketLinesFields: React.FC<{
               id="btnSupplierAttach"
               type="button"
               onClick={() => onAction("supplierAttach")}
-              className="btn-style h-[30px] min-w-0 whitespace-nowrap px-2 text-[12px]"
+              className="btn-style h-[30px] max-w-30 whitespace-nowrap px-2 text-[12px]"
             >
               Supp. Attach
             </button>
