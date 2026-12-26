@@ -465,37 +465,37 @@ const SetIataOfficeIdPage: React.FC = () => {
      DELETE ALL
   ------------------------------------------------------------------ */
 
-  const handleClear = async () => {
-    if (!iata || !lines.some((line) => !isEmptyLine(line))) {
-      return;
-    }
+//   const handleClear = async () => {
+//     if (!iata || !lines.some((line) => !isEmptyLine(line))) {
+//       return;
+//     }
 
-    const confirmed = await confirm(
-      deleteConfirm(
-        "Do you want to Delete all ?",
-        "Set IATA - Office ID"
-      )
-    );
+//     const confirmed = await confirm(
+//       deleteConfirm(
+//         "Do you want to Delete all ?",
+//         "Set IATA - Office ID"
+//       )
+//     );
 
-    if (!confirmed) return;
+//     if (!confirmed) return;
 
-    // TODO: Call delete-all API here
+//     // TODO: Call delete-all API here
 
-    setLinesByIata((prev) => ({
-      ...prev,
-      [iata]: ensureMinimumRows([]),
-    }));
+//     setLinesByIata((prev) => ({
+//       ...prev,
+//       [iata]: ensureMinimumRows([]),
+//     }));
 
-    setRowErrors((prev) => {
-      const next = { ...prev };
+//     setRowErrors((prev) => {
+//       const next = { ...prev };
 
-      lines.forEach((line) => {
-        delete next[line.key];
-      });
+//       lines.forEach((line) => {
+//         delete next[line.key];
+//       });
 
-      return next;
-    });
-  };
+//       return next;
+//     });
+//   };
 
   /* ------------------------------------------------------------------
      RENDER

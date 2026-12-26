@@ -3,7 +3,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { MdAdd, MdClose } from "react-icons/md";
-import { FiTrash2 } from "react-icons/fi";
 import Select, { components } from "react-select";
 import type { GroupBase, MenuListProps } from "react-select";
 import type { Option } from "../../../components/common/Combo";

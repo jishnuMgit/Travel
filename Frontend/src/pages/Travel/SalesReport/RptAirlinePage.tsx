@@ -261,9 +261,6 @@ const RptAirlinePage: React.FC = () => {
       orderBy,
     });
   };
-  const handleClose = () => {
-    window.history.back();
-  };
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <div className="min-h-screen w-full bg-white p-1.5 ">

@@ -37,8 +37,6 @@ const toOptions = (values: string[]): Option[] =>
 
 const branchOptions = toOptions(["JEDDAH", "RIYADH"]);
 const serviceOptions = toOptions(["C", "H", "T"]);
-const serviceCpOptions = toOptions(["CAR", "HTL", "TKT"]);
-const carrierOptions = toOptions(["CAR RENTAL", "HOTEL", "AIRLINE"]);
 const diOptions = toOptions(["D", "I"]);
 const yesNoOptions = toOptions(["No", "Yes"]);
 const countryOptions = toOptions([

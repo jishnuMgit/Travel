@@ -248,27 +248,19 @@ const checkboxClass =
 /* 3a. Grid: ID, Staff, Sales Account ID, Mobile, Branch, Travel, Tourism, GDS */
 const StaffGrid: React.FC<{
   rows: StaffRow[];
-  gdsCount: (key: number) => number;
   activeKey: number | null;
   onActivate: (key: number) => void;
   onChange: (key: number, patch: Partial<StaffRow>) => void;
-  onToggleAll: (field: "travel" | "tourism", value: boolean) => void;
   onOpenGds: (key: number) => void;
   onDelete: (key: number) => void;
 }> = ({
   rows,
-  gdsCount,
   activeKey,
   onActivate,
   onChange,
-  onToggleAll,
   onOpenGds,
   onDelete,
 }) => {
-  const filled = rows.filter((row) => !isEmptyStaff(row));
-  const allTravel = filled.length > 0 && filled.every((row) => row.travel);
-  const allTourism = filled.length > 0 && filled.every((row) => row.tourism);
-
   return (
     <div
       className={`overflow-x-auto border border-[#B7ECD0] bg-white ${niceScrollbar}`}
@@ -336,7 +328,6 @@ const StaffGrid: React.FC<{
             <tbody>
               {rows.map((row, index) => {
                 const active = row.key === activeKey;
-                const count = gdsCount(row.key);
                 return (
                   <tr
                     key={row.key}
@@ -467,11 +458,6 @@ const StaffGrid: React.FC<{
                         className="inline-flex h-6.25 w-full items-center justify-center gap-1 text-[#4cc45a] hover:bg-[#f2faf5] hover:text-[#2f9e5a] disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         <IoMdAdd size={17} fontWeight={800} />
-                        {/* {count > 0 && (
-                          <span className="rounded-full bg-[#e7f7ed] px-1.5 text-[11px] text-[#24364d]">
-                            {count}
-                          </span>
-                        )} */}
                       </button>
                     </td>
                     <td className={`${tdClass} text-center`}>
@@ -729,14 +715,6 @@ const StaffPage: React.FC = () => {
     }
   };
 
-  const toggleAll = (field: "travel" | "tourism", value: boolean) =>
-    setRows((prev) =>
-      prev.map((row) => (isEmptyStaff(row) ? row : { ...row, [field]: value })),
-    );
-
-  const savedGdsLines = (key: number) =>
-    (gdsByStaff[key] ?? []).filter((line) => !isEmptyGds(line));
-
   /* ----- GDS popup ----- */
   const openGds = (key: number) => {
     setGdsSnapshot(gdsByStaff);
@@ -828,11 +806,9 @@ const StaffPage: React.FC = () => {
           <section className="flex flex-col gap-3 px-3.5 pb-3 pt-3">
             <StaffGrid
               rows={rows}
-              gdsCount={(key) => savedGdsLines(key).length}
               activeKey={activeKey}
               onActivate={setActiveKey}
               onChange={updateRow}
-              onToggleAll={toggleAll}
               onOpenGds={openGds}
               onDelete={deleteRow}
             />

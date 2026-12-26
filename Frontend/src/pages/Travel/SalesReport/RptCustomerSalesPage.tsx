@@ -322,14 +322,11 @@ console.log(setPaymentType)
     });
   };
 
-  const handleExport = () => {
-    console.log("Export Customer Sales Report");
-    // Connect your Excel export function here.
-  };
+//   const handleExport = () => {
+//     console.log("Export Customer Sales Report");
+//     // Connect your Excel export function here.
+//   };
 
-  const handleClose = () => {
-    window.history.back();
-  };
 
   return (
     <div className="min-h-screen w-full bg-white p-1 sm:p-2">

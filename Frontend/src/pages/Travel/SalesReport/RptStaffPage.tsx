@@ -274,9 +274,6 @@ const StaffSalesPage: React.FC = () => {
     // Connect your existing report/print API here.
   };
 
-  const handleClose = () => {
-    window.history.back();
-  };
 
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs}>

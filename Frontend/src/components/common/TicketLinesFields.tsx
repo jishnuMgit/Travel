@@ -318,21 +318,22 @@ const Field: React.FC<{
 );
 
 const TicketLinesFields: React.FC<{
-  page: string;
   form: DetailForm;
   set: SetDetail;
   profitAmt: number;
   onAction?: (name: "customerAttach" | "supplierAttach") => void;
+  /** false: Cust. Attach / Supp. Attach are disabled */
+  attachEnabled?: boolean;
   /** the KB. Account list; without it the sample list is shown (the other screens) */
   kbAccountOptions?: Option[];
   /** KB. Amt. cannot be typed (Ticket Sales: the customer has no KB account) */
   kbAmtDisabled?: boolean;
 }> = ({
-  page,
   form,
   set,
   profitAmt,
   onAction,
+  attachEnabled = true,
   kbAccountOptions: kbAccountList,
   kbAmtDisabled = false,
 }) => {
@@ -473,6 +474,7 @@ const TicketLinesFields: React.FC<{
               id="btnCustomerAttach"
               type="button"
               onClick={() => onAction("customerAttach")}
+              disabled={!attachEnabled}
               className="btn-style h-[30px] max-w-30 whitespace-nowrap px-2 text-[12px]"
             >
               Cust. Attach
@@ -481,6 +483,7 @@ const TicketLinesFields: React.FC<{
               id="btnSupplierAttach"
               type="button"
               onClick={() => onAction("supplierAttach")}
+              disabled={!attachEnabled}
               className="btn-style h-[30px] max-w-30 whitespace-nowrap px-2 text-[12px]"
             >
               Supp. Attach

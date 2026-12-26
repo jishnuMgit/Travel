@@ -1608,7 +1608,6 @@ const TicketLinesPage: React.FC<TicketLinesPageProps> = ({
         onTypeChange={(key, type) => updateRow(key, { txtLineBType: type })}
       />
       <TicketLinesFields
-      page={"other"}
         form={detail}
         set={set}
         profitAmt={profitAmt}

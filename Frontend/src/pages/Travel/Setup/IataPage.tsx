@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import Select from "react-select";
-import { IoMdAdd, IoMdClose } from "react-icons/io";
+import { IoMdClose } from "react-icons/io";
 import { toast } from "react-toastify";
 import selectComponents from "../../../components/common/selectComponents";
 import { fieldSelectProps } from "../../../components/common/Combo";

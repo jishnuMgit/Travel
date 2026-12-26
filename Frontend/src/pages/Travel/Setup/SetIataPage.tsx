@@ -312,10 +312,10 @@ const SetIataPage: React.FC = () => {
     toast.success("IATA saved successfully.");
   };
 
-  const handleClear = () => {
-    setLines(padLines([]));
-    setError("");
-  };
+//   const handleClear = () => {
+//     setLines(padLines([]));
+//     setError("");
+//   };
 
   return (
     <div className="flex min-h-screen w-full items-start justify-center bg-white px-4 py-4">

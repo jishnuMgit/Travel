@@ -2567,7 +2567,7 @@ console.log(onClose);
     if (!(await confirm(deleteConfirm("Do you want to Delete?")))) return;
 
     try {
-      const result = await deleteTicketSales({
+      await deleteTicketSales({
         PstrCoID,
         PstrYear,
         lkpTktType: form.lkpTktType,

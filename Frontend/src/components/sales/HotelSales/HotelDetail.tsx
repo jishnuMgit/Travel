@@ -1912,7 +1912,6 @@ const HotelDetail: React.FC<HotelDetailProps> = ({
               </p>
             )}
             <TicketLinesFields
-                page="hotel"
                 form={detail}
                 set={setDetailField}
                 profitAmt={profitAmt}

@@ -789,7 +789,6 @@ const TicketLinesPage: React.FC<TicketLinesPageProps> = ({
      </div>
 
       <TicketLinesFields
-      page={"other"}
         form={detail}
         set={set}
         profitAmt={profitAmt}

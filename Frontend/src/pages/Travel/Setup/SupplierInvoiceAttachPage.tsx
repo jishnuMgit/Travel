@@ -252,7 +252,6 @@ const AppDatePicker: React.FC<{
 /* ------------------------------------------------------------------ */
 
 const SupplierInvoiceAttachPage: React.FC<SupplierInvoiceAttachPageProps> = ({
-  onClose,
   onSearch,
   onSave,
 }) => {
