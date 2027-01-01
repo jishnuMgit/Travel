@@ -1,11 +1,16 @@
 import React, { useState } from "react";
-import Select from "react-select";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import Header from "../../../components/common/Header";
+import CommonTableSelect, {
+  type TableSelectOption,
+} from "../../../components/common/CommonTableSelect";
+import CustomLinkedPairSelect, {
+  type PairSelectOption,
+} from "../../../components/common/CustomLinkedPairSelect";
 
 dayjs.extend(customParseFormat);
 
@@ -22,32 +27,27 @@ dayjs.extend(customParseFormat);
 /* ---------------------------------------------------------------------
    1. TYPES, CONSTANTS AND SAMPLE OPTIONS
    --------------------------------------------------------------------- */
-type Option = { value: string; label: string };
-
 const DATE_FORMAT = "DD-MM-YYYY";
 const FIRST_OF_MONTH = dayjs().startOf("month").format(DATE_FORMAT);
 const TODAY = dayjs().format(DATE_FORMAT);
 
 /* Replace these with data from your API */
-const branchOptions: Option[] = [
-  { value: "JEDDAH", label: "JEDDAH" },
-  { value: "RIYADH", label: "RIYADH" },
+const branchOptions: TableSelectOption[] = [
+  { value: "JEDDAH", label: "JEDDAH", id: "JH" },
+  { value: "RIYADH", label: "RIYADH", id: "RH" },
 ];
-const customerIdOptions: Option[] = [
-  { value: "C001", label: "C001" },
-  { value: "C002", label: "C002" },
+const branchColumns = [
+  { key: "label", label: "Branch", width: "1fr" },
+  { key: "id", label: "ID", width: "70px", align: "right" as const },
 ];
-const customerNameOptions: Option[] = [
-  { value: "C001", label: "Customer One" },
-  { value: "C002", label: "Customer Two" },
+/* value = saved key, firstLabel = ID, secondLabel = Name */
+const customerOptions: PairSelectOption[] = [
+  { value: "C001", firstLabel: "C001", secondLabel: "Customer One" },
+  { value: "C002", firstLabel: "C002", secondLabel: "Customer Two" },
 ];
-const airlineIdOptions: Option[] = [
-  { value: "SV", label: "SV" },
-  { value: "EK", label: "EK" },
-];
-const airlineNameOptions: Option[] = [
-  { value: "SV", label: "SAUDIA" },
-  { value: "EK", label: "EMIRATES" },
+const airlineOptions: PairSelectOption[] = [
+  { value: "SV", firstLabel: "SV", secondLabel: "SAUDIA" },
+  { value: "EK", firstLabel: "EK", secondLabel: "EMIRATES" },
 ];
 
 type FormState = {
@@ -98,51 +98,6 @@ const initialForm = (): FormState => ({
 /* ---------------------------------------------------------------------
    2. SHARED BUILDING BLOCKS
    --------------------------------------------------------------------- */
-const selectClassNames = {
-  control: ({
-    isFocused,
-    isDisabled,
-  }: {
-    isFocused: boolean;
-    isDisabled: boolean;
-  }) => `
-    !min-h-[25px] !h-[30px] !rounded-[4px] !border !shadow-none !text-[13px]
-    hover:!border-[#aab8c5]
-    ${isDisabled ? "!bg-[#f6f8fa]" : "!bg-white"}
-    ${isFocused ? "!border-[#91a7b9]" : "!border-[#cfd7df]"}
-  `,
-  valueContainer: () => "!h-[23px] !py-0 !px-[5px] !overflow-hidden",
-  singleValue: () => "!m-0 !text-[13px] !text-[#24364d]",
-  placeholder: () => "!m-0 !text-[13px] !text-[#7a8794]",
-  input: () => "!m-0 !p-0 !text-[13px] !text-[#24364d]",
-  indicatorsContainer: () => "!h-[23px]",
-  dropdownIndicator: () => "!p-[3px] !text-[#657486]",
-  indicatorSeparator: () => "!hidden",
-  clearIndicator: () => "!p-[3px]",
-  menu: () =>
-    "!mt-[1px] !rounded-none !border !border-[#cfd7df] !z-[999999] !shadow-md",
-  menuList: () => "!p-0 !max-h-[180px]",
-  option: ({
-    isFocused,
-    isSelected,
-  }: {
-    isFocused: boolean;
-    isSelected: boolean;
-  }) => `
-    !cursor-pointer !px-[6px] !py-[5px] !text-[13px] !text-[#24364d]
-    ${isSelected ? "!bg-[#e7f7ed]" : isFocused ? "!bg-[#f2faf5]" : "!bg-white"}
-  `,
-};
-
-const selectProps = {
-  isSearchable: false,
-  isClearable: false,
-  placeholder: "",
-  classNames: selectClassNames,
-  menuPosition: "fixed" as const,
-  menuPortalTarget: typeof document !== "undefined" ? document.body : undefined,
-};
-
 const CustomRadio: React.FC<{
   name: string;
   value: string;
@@ -201,73 +156,6 @@ const PanelGroup: React.FC<{
 const FieldLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="flex h-7.5 items-center justify-end border border-[#e0e5ea] bg-[#fafbfc] pr-3 text-[12px] text-[#405066]">
     {children}
-  </div>
-);
-
-/** single react-select */
-const Combo: React.FC<{
-  id: string;
-  options: Option[];
-  value: string | null;
-  onChange: (value: string | null) => void;
-  disabled?: boolean;
-  className?: string;
-}> = ({
-  id,
-  options,
-  value,
-  onChange,
-  disabled = false,
-  className = "w-full",
-}) => (
-  <div className={`min-w-0 ${className}`}>
-    <Select
-      inputId={id}
-      instanceId={id}
-      options={options}
-      value={options.find((o) => o.value === value) ?? null}
-      onChange={(option) => onChange(option?.value ?? null)}
-      isDisabled={disabled}
-      {...selectProps}
-    />
-  </div>
-);
-
-/** ID select + name select that always show the same record */
-const PairCombo: React.FC<{
-  idId: string;
-  nameId: string;
-  idOptions: Option[];
-  nameOptions: Option[];
-  value: string | null;
-  onChange: (value: string | null) => void;
-  disabled?: boolean;
-}> = ({
-  idId,
-  nameId,
-  idOptions,
-  nameOptions,
-  value,
-  onChange,
-  disabled = false,
-}) => (
-  <div className="flex min-w-0 items-center gap-2">
-    <Combo
-      id={idId}
-      options={idOptions}
-      value={value}
-      onChange={onChange}
-      disabled={disabled}
-      className="w-30 shrink-0"
-    />
-    <Combo
-      id={nameId}
-      options={nameOptions}
-      value={value}
-      onChange={onChange}
-      disabled={disabled}
-      className="w-112.5 shrink-0"
-    />
   </div>
 );
 
@@ -366,13 +254,20 @@ const LeftFilters: React.FC<PartProps> = ({ form, set }) => (
         onChange={(v) => set("branchMode", v)}
       />
       <div className="w-62.5 max-w-full pt-3">
-        <Combo
-          id="lkpBranch"
-          options={branchOptions}
-          value={form.branch}
-          onChange={(v) => set("branch", v)}
-          disabled={form.branchMode !== "One Branch"}
-        />
+        {form.branchMode === "One Branch" && (
+          <CommonTableSelect
+            inputId="lkpBranch"
+            options={branchOptions}
+            value={branchOptions.find((o) => o.value === form.branch) ?? null}
+            onChange={(option: TableSelectOption | null) =>
+              set("branch", option?.value ?? null)
+            }
+            columns={branchColumns}
+            width="250px"
+            menuWidth="305px"
+            placeholder="Select Branch"
+          />
+        )}
       </div>
     </div>
 
@@ -385,14 +280,17 @@ const LeftFilters: React.FC<PartProps> = ({ form, set }) => (
         onChange={(v) => set("customerMode", v)}
       />
       <div className="pt-3">
-        <PairCombo
-          idId="lkpCustomerID"
-          nameId="lkpCustomerName"
-          idOptions={customerIdOptions}
-          nameOptions={customerNameOptions}
-          value={form.customer}
-          onChange={(v) => set("customer", v)}
-          disabled={form.customerMode !== "One Customer"}
+        <CustomLinkedPairSelect
+          firstInputId="lkpCustomerID"
+          secondInputId="lkpCustomerName"
+          options={customerOptions}
+          firstValue={form.customer}
+          secondValue={form.customer}
+          onChange={(option) => set("customer", option?.value ?? null)}
+          firstHeader="Customer ID"
+          secondHeader="Customer Name"
+          isDisabled={form.customerMode !== "One Customer"}
+          isSearchable={false}
         />
       </div>
     </div>
@@ -406,14 +304,17 @@ const LeftFilters: React.FC<PartProps> = ({ form, set }) => (
         onChange={(v) => set("airlineMode", v)}
       />
       <div className="pt-3">
-        <PairCombo
-          idId="lkpAirlineID"
-          nameId="lkpAirlineName"
-          idOptions={airlineIdOptions}
-          nameOptions={airlineNameOptions}
-          value={form.airline}
-          onChange={(v) => set("airline", v)}
-          disabled={form.airlineMode !== "One Airline"}
+        <CustomLinkedPairSelect
+          firstInputId="lkpAirlineID"
+          secondInputId="lkpAirlineName"
+          options={airlineOptions}
+          firstValue={form.airline}
+          secondValue={form.airline}
+          onChange={(option) => set("airline", option?.value ?? null)}
+          firstHeader="Airline ID"
+          secondHeader="Airline Name"
+          isDisabled={form.airlineMode !== "One Airline"}
+          isSearchable={false}
         />
       </div>
     </div>
@@ -440,12 +341,11 @@ const LeftFilters: React.FC<PartProps> = ({ form, set }) => (
 );
 
 /* 3b. Right side: two columns of panels.
-     row 1 : Sales / Refund / Net        | Not-Invoiced / Invoiced / All
-     row 2 : Domestic / International    | Cash / Credit / All
-     row 3 : Order By box                | Travel / Tourism / All (bottom)   */
+     row 1 : Travel / Tourism / All      | Sales / Refund / Net
+     row 2 : Domestic / International    | Not-Invoiced / Invoiced / All
+     row 3 : Cash / Credit / All         | Order By box                  */
 const RightFilters: React.FC<PartProps> = ({ form, set }) => (
   <div className="grid w-70 shrink-0 grid-cols-2 content-between gap-3 max-[700px]:w-full">
-   
     <PanelGroup
       name="rdgCategory"
       options={["Travel", "Tourism", "All"]}
@@ -455,7 +355,7 @@ const RightFilters: React.FC<PartProps> = ({ form, set }) => (
     />
     <PanelGroup
       name="rdgSR"
-      options={["Sales", "Refund", "Sales & Refund","Net"]}
+      options={["Sales", "Refund", "Sales & Refund", "Net"]}
       value={form.saleMode}
       onChange={(v) => set("saleMode", v)}
     />
@@ -473,7 +373,6 @@ const RightFilters: React.FC<PartProps> = ({ form, set }) => (
       onChange={(v) => set("invoiceMode", v)}
     />
 
-   
     <PanelGroup
       name="rdgPayment"
       options={["Cash", "Credit", "All"]}
@@ -493,10 +392,7 @@ const RightFilters: React.FC<PartProps> = ({ form, set }) => (
         onChange={(v) => set("orderBy", v)}
         className="px-2.5"
       />
-      
     </div>
-    
-   
   </div>
 );
 
@@ -582,8 +478,9 @@ const RptCustomerWiseProfitPage: React.FC<RptCustomerWiseProfitPageProps> = ({
   return (
     <div className="flex min-h-screen w-full items-start justify-center bg-white px-4 py-4">
       <div className="min-h-fit w-270 max-w-full bg-white p-0">
-        <main className="w-full overflow-hidden border border-[#d5dce2] bg-white">
-         <Header Name="Customer wise Profit"/>
+        {/* no overflow-hidden here, so the select menus are not clipped */}
+        <main className="w-full border border-[#d5dce2] bg-white">
+          <Header Name="Customer wise Profit" />
 
           <section className="px-3.5 pb-6 pt-3">
             <div className="flex gap-4 max-[700px]:flex-col">
