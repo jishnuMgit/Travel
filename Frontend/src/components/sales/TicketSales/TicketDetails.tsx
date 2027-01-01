@@ -1154,7 +1154,7 @@ const TicketRoutePanel: React.FC<
         label="Class :"
         htmlFor="txtClass"
         labelClassName={L1}
-        className="min-w-0 -ml-8"
+        className="min-w-0 ml-6.5"
       >
         <input
           id="txtClass"
@@ -1185,7 +1185,7 @@ const TicketRoutePanel: React.FC<
           onChange={(e) => set("txtCarrierCode", e.target.value)}
           className="input-style  w-[48%]"
         />
-           <Field label="CNJ. :" className="ml-1.5 mr-0 shrink-0">
+           <Field label="CNJ. :" className="ml-15 mr-0 shrink-0 ">
             <Combo
               id="lkpCNJ"
               fitMenuToBox
@@ -1199,31 +1199,33 @@ const TicketRoutePanel: React.FC<
       </Field>
 
       <div className="grid grid-cols-2 gap-x-2">
-        <Field label="GDS :" labelClassName={L1} className="min-w-0">
-          <div className="flex w-full min-w-0 items-center gap-1">
-            <Combo
-              id="lkpGDS"
-              secondColumnExtra={48}
-              firstHeader="Name"
-              secondHeader="ID"
-              options={gdsOptions}
-              value={form.lkpGDS}
-              onChange={(v) => set("lkpGDS", v)}
-              className="min-w-0 flex-1"
-              isSearchable
-            />
-            <input
-              id="txtGdsCode"
-              readOnly
-              tabIndex={-1}
-              aria-label="GDS code"
-              value=""
-              className={greyBoxClass}
-            />
-          </div>
-        </Field>
+       <Field label="GDS :" labelClassName={L1} className="min-w-0">
+  <div className="flex w-full min-w-0 items-center gap-1">
+    <div className="w-[140px] shrink-0">
+      <Combo
+        id="lkpGDS"
+        secondColumnExtra={48}
+        firstHeader="Name"
+        secondHeader="ID"
+        options={gdsOptions}
+        value={form.lkpGDS}
+        onChange={(v) => set("lkpGDS", v)}
+        className="w-full"
+        isSearchable
+      />
+    </div>
+    <input
+      id="txtGdsCode"
+      readOnly
+      tabIndex={-1}
+      aria-label="GDS code"
+      value=""
+      className={greyBoxClass}
+    />
+  </div>
+</Field>
 
-        <Field label="Merchant :" labelClassName={L1} className="min-w-0">
+        <Field label="Merchant :" labelClassName={L1} className="min-w-0 ml-13.5">
           <Combo
             id="lkpMerchant"
             secondColumnExtra={56}
@@ -1232,7 +1234,7 @@ const TicketRoutePanel: React.FC<
             options={merchantOptions}
             value={form.lkpMerchant}
             onChange={(v) => set("lkpMerchant", v)}
-            className="w-full min-w-0"
+            className="w-20 min-w-0"
             isSearchable
           />
         </Field>
