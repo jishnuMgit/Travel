@@ -44,7 +44,7 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
   secondHeader,
   firstWidth = 120,
   secondWidth = 450,
-  gap = 4,
+  gap = 5,
   firstInputId,
   secondInputId,
   placeholder = "",
@@ -55,6 +55,9 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
   isSearchable = true,
 }) => {
   const menuWidth = firstWidth + gap + secondWidth;
+  // The ID column in both menus includes the gap, e.g. 120 + 5 = 125px.
+  const firstColumnWidth = firstWidth + gap;
+
   const nameSortedOptions = [...(secondOptions ?? options)].sort((a, b) =>
     a.secondLabel.localeCompare(b.secondLabel, undefined, {
       sensitivity: "base",
@@ -62,9 +65,8 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
     }),
   );
 
-  // The blank middle grid column preserves the physical gap between the inputs.
-  const normalColumns = `${firstWidth}px ${gap}px minmax(0, 1fr)`;
-  const reverseColumns = `minmax(0, 1fr) ${gap}px ${firstWidth}px`;
+  const normalColumns = `${firstColumnWidth}px minmax(0, 1fr)`;
+  const reverseColumns = `minmax(0, 1fr) ${firstColumnWidth}px`;
 
   const selectedFirst =
     options.find((option) => option.value === firstValue) ?? null;
@@ -83,16 +85,10 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
             className="grid w-full items-center overflow-hidden"
             style={{ gridTemplateColumns: gridColumns }}
           >
-            <span
-              className="min-w-0 truncate border-r border-[#E5E7EB] px-2.5 py-1.75"
-              style={{ gridColumn: 1 }}
-            >
+            <span className="min-w-0 truncate border-r border-[#E5E7EB] px-2.5 py-1.75">
               {reverse ? props.data.secondLabel : props.data.firstLabel}
             </span>
-            <span
-              className="min-w-0 truncate px-2.5 py-1.75"
-              style={{ gridColumn: 3 }}
-            >
+            <span className="min-w-0 truncate px-2.5 py-1.75">
               {reverse ? props.data.firstLabel : props.data.secondLabel}
             </span>
           </div>
@@ -107,16 +103,10 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
               fontSize: headerFontSize,
             }}
           >
-            <span
-              className="min-w-0 truncate border-r border-[#CBD5E1] px-2.5 py-1.75"
-              style={{ gridColumn: 1 }}
-            >
+            <span className="min-w-0 truncate border-r border-[#CBD5E1] px-2.5 py-1.75">
               {firstColumnLabel}
             </span>
-            <span
-              className="min-w-0 truncate px-2.5 py-1.75"
-              style={{ gridColumn: 3 }}
-            >
+            <span className="min-w-0 truncate px-2.5 py-1.75">
               {secondColumnLabel}
             </span>
           </div>
@@ -222,7 +212,6 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
           getOptionLabel={(option) => option.firstLabel}
           placeholder={placeholder}
           isDisabled={isDisabled}
-        
           isSearchable={isSearchable}
           isClearable={false}
           menuPlacement="auto"
