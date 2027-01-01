@@ -1,12 +1,13 @@
 import React, { useState } from "react";
-import Select from "react-select";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import Header from "../../../components/common/Header";
-import selectComponents from "../../../components/common/selectComponents";
+import CustomLinkedPairSelect, {
+  type PairSelectOption,
+} from "../../../components/common/CustomLinkedPairSelect";
 
 dayjs.extend(customParseFormat);
 
@@ -22,27 +23,21 @@ dayjs.extend(customParseFormat);
 /* ---------------------------------------------------------------------
    1. TYPES, CONSTANTS AND SAMPLE OPTIONS
    --------------------------------------------------------------------- */
-type Option = { value: string; label: string };
-
 const DATE_FORMAT = "DD-MM-YYYY";
 const FIRST_OF_MONTH = dayjs().startOf("month").format(DATE_FORMAT);
 const TODAY = dayjs().format(DATE_FORMAT);
 
-/* Replace these with data from your API */
-const iataOptions: Option[] = [
-  { value: "KHOBAR", label: "KHOBAR" },
-  { value: "JEDDAH", label: "JEDDAH" },
-  { value: "RIYADH", label: "RIYADH" },
+/* Replace these with data from your API
+   value = saved key, firstLabel = ID, secondLabel = Name */
+const iataOptions: PairSelectOption[] = [
+  { value: "KHOBAR", firstLabel: "KHOBAR", secondLabel: "KHOBAR" },
+  { value: "JEDDAH", firstLabel: "JEDDAH", secondLabel: "JEDDAH" },
+  { value: "RIYADH", firstLabel: "RIYADH", secondLabel: "RIYADH" },
 ];
-const airlineIdOptions: Option[] = [
-  { value: "SV", label: "SV" },
-  { value: "EK", label: "EK" },
-  { value: "QR", label: "QR" },
-];
-const airlineNameOptions: Option[] = [
-  { value: "SV", label: "SAUDIA" },
-  { value: "EK", label: "EMIRATES" },
-  { value: "QR", label: "QATAR AIRWAYS" },
+const airlineOptions: PairSelectOption[] = [
+  { value: "SV", firstLabel: "SV", secondLabel: "SAUDIA" },
+  { value: "EK", firstLabel: "EK", secondLabel: "EMIRATES" },
+  { value: "QR", firstLabel: "QR", secondLabel: "QATAR AIRWAYS" },
 ];
 
 type FormState = {
@@ -81,51 +76,6 @@ const initialForm = (): FormState => ({
 /* ---------------------------------------------------------------------
    2. SHARED BUILDING BLOCKS
    --------------------------------------------------------------------- */
-const selectClassNames = {
-  control: ({
-    isFocused,
-    isDisabled,
-  }: {
-    isFocused: boolean;
-    isDisabled: boolean;
-  }) => `
-    !min-h-[25px] !h-[30px] !rounded-[4px] !border !shadow-none !text-[13px]
-    hover:!border-[#aab8c5]
-    ${isDisabled ? "!bg-[#f6f8fa]" : "!bg-white"}
-    ${isFocused ? "!border-[#91a7b9]" : "!border-[#cfd7df]"}
-  `,
-  valueContainer: () => "!h-[23px] !py-0 !px-[5px] !overflow-hidden",
-  singleValue: () => "!m-0 !text-[13px] !text-[#24364d]",
-  placeholder: () => "!m-0 !text-[13px] !text-[#7a8794]",
-  input: () => "!m-0 !p-0 !text-[13px] !text-[#24364d]",
-  indicatorsContainer: () => "!h-[23px]",
-  dropdownIndicator: () => "!p-[3px] !text-[#657486]",
-  indicatorSeparator: () => "!hidden",
-  clearIndicator: () => "!p-[3px]",
-  menu: () =>
-    "!mt-[1px] !rounded-none !border !border-[#cfd7df] !z-[999999] !shadow-md",
-  menuList: () => "!p-0 !max-h-[180px]",
-  option: ({
-    isFocused,
-    isSelected,
-  }: {
-    isFocused: boolean;
-    isSelected: boolean;
-  }) => `
-    !cursor-pointer !px-[6px] !py-[5px] !text-[13px] !text-[#24364d]
-    ${isSelected ? "!bg-[#e7f7ed]" : isFocused ? "!bg-[#f2faf5]" : "!bg-white"}
-  `,
-};
-
-const selectProps = {
-  isSearchable: false,
-  isClearable: false,
-  placeholder: "",
-  classNames: selectClassNames,
-  menuPosition: "fixed" as const,
-  menuPortalTarget: typeof document !== "undefined" ? document.body : undefined,
-};
-
 const CustomRadio: React.FC<{
   name: string;
   value: string;
@@ -184,63 +134,6 @@ const PanelGroup: React.FC<{
 const FieldLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="flex h-7.5 items-center justify-end border border-[#e0e5ea] bg-[#fafbfc] pr-3 text-[12px] text-[#405066]">
     {children}
-  </div>
-);
-
-/** single react-select */
-const Combo: React.FC<{
-  id: string;
-  options: Option[];
-  value: string | null;
-  onChange: (value: string | null) => void;
-  disabled?: boolean;
-  className?: string;
-}> = ({
-  id,
-  options,
-  value,
-  onChange,
-  disabled = false,
-  className = "w-full",
-}) => (
-  <div className={`min-w-0 ${className}`}>
-    <Select
-      inputId={id}
-      instanceId={id}
-      components={selectComponents}
-      options={options}
-      value={options.find((o) => o.value === value) ?? null}
-      onChange={(option) => onChange(option?.value ?? null)}
-      isDisabled={disabled}
-      {...selectProps}
-    />
-  </div>
-);
-
-/** ID select + name select that always show the same record */
-const PairCombo: React.FC<{
-  idId: string;
-  nameId: string;
-  idOptions: Option[];
-  nameOptions: Option[];
-  value: string | null;
-  onChange: (value: string | null) => void;
-}> = ({ idId, nameId, idOptions, nameOptions, value, onChange }) => (
-  <div className="flex min-w-0 items-center gap-2 -mt-1">
-    <Combo
-      id={idId}
-      options={idOptions}
-      value={value}
-      onChange={onChange}
-      className="w-30 shrink-0"
-    />
-    <Combo
-      id={nameId}
-      options={nameOptions}
-      value={value}
-      onChange={onChange}
-      className="w-112.5 shrink-0"
-    />
   </div>
 );
 
@@ -338,15 +231,18 @@ const LeftFilters: React.FC<PartProps> = ({ form, set }) => (
         value={form.iataMode}
         onChange={(v) => set("iataMode", v)}
       />
-      <div className="pt-3">
+      <div className="pt-2">
         {form.iataMode === "One IATA" && (
-          <PairCombo
-            idId="lkpIataID"
-            nameId="lkpIataName"
-            idOptions={iataOptions}
-            nameOptions={iataOptions}
-            value={form.iata}
-            onChange={(v) => set("iata", v)}
+          <CustomLinkedPairSelect
+            firstInputId="lkpIataID"
+            secondInputId="lkpIataName"
+            options={iataOptions}
+            firstValue={form.iata}
+            secondValue={form.iata}
+            onChange={(option) => set("iata", option?.value ?? null)}
+            firstHeader="IATA ID"
+            secondHeader="IATA Name"
+            isSearchable={false}
           />
         )}
       </div>
@@ -360,15 +256,18 @@ const LeftFilters: React.FC<PartProps> = ({ form, set }) => (
         value={form.airlineMode}
         onChange={(v) => set("airlineMode", v)}
       />
-      <div className="pt-3">
+      <div className="pt-2">
         {form.airlineMode === "One Airline" && (
-          <PairCombo
-            idId="lkpAirlineID"
-            nameId="lkpAirlineName"
-            idOptions={airlineIdOptions}
-            nameOptions={airlineNameOptions}
-            value={form.airline}
-            onChange={(v) => set("airline", v)}
+          <CustomLinkedPairSelect
+            firstInputId="lkpAirlineID"
+            secondInputId="lkpAirlineName"
+            options={airlineOptions}
+            firstValue={form.airline}
+            secondValue={form.airline}
+            onChange={(option) => set("airline", option?.value ?? null)}
+            firstHeader="Airline ID"
+            secondHeader="Airline Name"
+            isSearchable={false}
           />
         )}
       </div>
@@ -401,7 +300,7 @@ const RightFilters: React.FC<PartProps> = ({ form, set }) => (
   <div className="flex w-33 shrink-0 flex-col justify-between gap-3 max-[640px]:w-full">
     <PanelGroup
       name="rdgSR"
-      options={["Sales", "Refund","Sales & Refund"]}
+      options={["Sales", "Refund", "Sales & Refund"]}
       value={form.saleMode}
       onChange={(v) => set("saleMode", v)}
     />
@@ -494,8 +393,9 @@ const RptBspSalesTicketwisePage: React.FC<RptBspSalesTicketwisePageProps> = ({
   return (
     <div className="flex min-h-screen w-full items-start justify-center bg-white px-4 py-4">
       <div className="min-h-fit w-225 min-w-225 max-w-full bg-white p-0">
-        <main className="w-full overflow-hidden border border-gray-400 bg-white">
-         <Header Name="BSP Sales Ticketwise"/>
+        {/* no overflow-hidden here, so the select menus are not clipped */}
+        <main className="w-full border border-gray-400 bg-white">
+          <Header Name="BSP Sales Ticketwise" />
 
           <section className="px-3.5 pb-6 pt-3">
             <div className="flex gap-4 max-[640px]:flex-col">
