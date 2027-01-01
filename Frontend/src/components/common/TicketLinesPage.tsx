@@ -298,6 +298,8 @@ const cellSelectProps = {
   },
 };
 
+const HiddenDropdownIndicator = () => null;
+
 /** label + control on one line */
 
 
@@ -479,16 +481,16 @@ const TicketLinesGrid: React.FC<{
           <col className="w-25" />
           <col className="min-w-60" />
           <col className="w-21" /> {/* Division */}
-          <col className="w-15" /> {/* Type */}
+          <col className="w-16" /> {/* Type */}
           <col className="w-22.5" /> {/* Fare */}
           <col className="w-21" /> {/* Tax */}
           <col className="w-21" /> {/* CD. Amt. */}
           <col className="w-21" /> {/* S. Chg. */}
-          <col className="w-21" /> {/* VAT Amt. */}
-          <col className="w-21" /> {/* S. Chg. V. */}
-          {calculated && SHOW_MF_COLUMN && <col className="w-21" />} {/* MF */}
-          <col className="w-21" /> {/* Inv. Amt. */}
-          <col className="w-25" /> {/* Inv. No. */}
+          <col className="w-19" /> {/* VAT Amt. */}
+          <col className="w-19" /> {/* S. Chg. V. */}
+          {calculated && SHOW_MF_COLUMN && <col className="w-19" />} {/* MF */}
+          <col className="w-20" /> {/* Inv. Amt. */}
+          <col className="w-31" /> {/* Inv. No. */}
         </colgroup>
 
         <thead className="sticky top-0 z-10">
@@ -497,7 +499,7 @@ const TicketLinesGrid: React.FC<{
             <th className={`${th} text-left`}>Customer ID</th>
             <th className={`${th} text-left`}>Customer Name</th>
             <th className={`${th} text-left`}>Division</th>
-            <th className={`${th} text-left`}>B.Type</th>
+            <th className={`${th} text-left`}>Business</th>
             <th className={`${th} text-right`}>Fare</th>
             <th className={`${th} text-right`}>Tax</th>
             <th className={`${th} text-right`}>CD. Amt.</th>
@@ -506,7 +508,7 @@ const TicketLinesGrid: React.FC<{
             <th className={`${th} text-right`}>S. Chg. V.</th>
             {calculated && SHOW_MF_COLUMN && <th className={`${th} text-right`}>MF</th>}
             <th className={`${th} text-right`}>Inv. Amt.</th>
-            <th className={`${th} text-left`}>Inv. No.</th>
+            <th className={`${th} text-left`}>Invoice No.</th>
           </tr>
         </thead>
 
@@ -543,6 +545,9 @@ const TicketLinesGrid: React.FC<{
                     value={customerValue}
                     components={{
                       ...selectComponents,
+                      DropdownIndicator: active
+                        ? selectComponents.DropdownIndicator
+                        : HiddenDropdownIndicator,
                       MenuList: CustomerIdMenuList,
                     }}
                     onFocus={() => onActivate(row.key)}
@@ -579,6 +584,9 @@ const TicketLinesGrid: React.FC<{
                     }
                     components={{
                       ...selectComponents,
+                      DropdownIndicator: active
+                        ? selectComponents.DropdownIndicator
+                        : HiddenDropdownIndicator,
                       MenuList: CustomerNameMenuList,
                     }}
                     onFocus={() => onActivate(row.key)}
@@ -627,6 +635,9 @@ const TicketLinesGrid: React.FC<{
                         }
                         components={{
                           ...selectComponents,
+                          DropdownIndicator: active
+                            ? selectComponents.DropdownIndicator
+                            : HiddenDropdownIndicator,
                           MenuList: DivisionMenuList,
                         }}
                         onFocus={() => onActivate(row.key)}
@@ -695,43 +706,41 @@ const TicketLinesGrid: React.FC<{
 
                 {/* S. Chg. V. and Inv. Amt. The old "S. Chg. V." column (fAgencyChargeWVAT) is the service charge WITH its
                     VAT (S. Chg. + the VAT of it); the VAT alone (the hidden fSCVATAmt) is what is saved in fscvatamt. */}
-                {(["txtLineSChgV", "txtLineInvAmt"] as MoneyField[]).map((field) =>
-                  // Inv. Amt. shows the calculated amount but can be typed over once the line has a customer
-                  calculated && !(field === "txtLineInvAmt" && row.lkpLineCustomer) ? (
-                    <React.Fragment key={field}>
-                      <td className={`${td} bg-[#eef1f4] text-right`}>
-                        {isEmptyLine(row)
-                          ? ""
-                          : formatMoney(
-                              field === "txtLineSChgV"
-                                ? toNumber(row.txtLineSChg) + toNumber(row.txtLineSChgV)
-                                : toNumber(row[field]),
-                            )}
-                      </td>
-                      {/* MF (the merchant fee of the customer's policy, with its VAT) sits between S. Chg. V. and Inv. Amt. */}
-                      {field === "txtLineSChgV" && SHOW_MF_COLUMN && (
-                        <td className={`${td} bg-[#eef1f4] text-right`}>
-                          {isEmptyLine(row) ? "" : formatMoney(row.txtLineMF)}
-                        </td>
-                      )}
-                    </React.Fragment>
-                  ) : (
+                {(["txtLineSChgV", "txtLineInvAmt"] as MoneyField[]).map((field) => (
+                  <React.Fragment key={field}>
                     <td
-                      key={field}
                       className={`border border-[#B7ECD0] p-0 ${GRID_CELL_FOCUS_CLASS}`}
                     >
                       <MoneyCell
                         label={field}
-                        value={row[field]}
+                        value={
+                          field === "txtLineSChgV" && calculated
+                            ? row.txtLineSChg === "" &&
+                              row.txtLineSChgV === ""
+                              ? ""
+                              : (toNumber(row.txtLineSChg) +
+                                  toNumber(row.txtLineSChgV)).toFixed(2)
+                            : row[field]
+                        }
                         onFocus={() => onActivate(row.key)}
                         onChange={(value) =>
                           onMoneyChange(row.key, field, value)
                         }
-                        onCommit={field === "txtLineInvAmt" ? (value) => onInvAmtCommit(row.key, value) : undefined}
+                        onCommit={
+                          field === "txtLineInvAmt"
+                            ? (value) => onInvAmtCommit(row.key, value)
+                            : undefined
+                        }
                       />
                     </td>
-                  ),
-                )}
+                    {/* MF (the merchant fee of the customer's policy, with its VAT) sits between S. Chg. V. and Inv. Amt. */}
+                    {field === "txtLineSChgV" && SHOW_MF_COLUMN && (
+                      <td className={`${td} bg-[#eef1f4] text-right`}>
+                        {isEmptyLine(row) ? "" : formatMoney(row.txtLineMF)}
+                      </td>
+                    )}
+                  </React.Fragment>
+                ))}
 
                 {/* Inv. No. — read-only */}
                 <td className={`${td} bg-[#eef1f4]`}>
@@ -913,7 +922,7 @@ const TicketLinesActions: React.FC<{
           disabled={!enabled.copy}
           onClick={() => onAction("copy")}
         />
-        <ActionButton id="btnFix" label="Fix" onClick={() => onAction("fix")} />
+        {/* <ActionButton id="btnFix" label="Fix" onClick={() => onAction("fix")} /> */}
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -965,12 +974,12 @@ const TicketLinesActions: React.FC<{
           disabled={!enabled.inv}
           onClick={() => onAction("inv")}
         />
-        <ActionButton
+        {/* <ActionButton
           id="btnCI"
           label="CI"
           disabled={!enabled.ci}
           onClick={() => onAction("ci")}
-        />
+        /> */}
       </div>
     </div>
   );
@@ -1190,6 +1199,12 @@ const TicketLinesPage: React.FC<TicketLinesPageProps> = ({
 
   const [activeKey, setActiveKey] = useState<number | null>(() => null);
   const [detail, setDetail] = useState<DetailForm>(initialDetail);
+
+  useEffect(() => {
+    if (activeKey === null && rows.length > 0) {
+      setActiveKey(rows[0].key);
+    }
+  }, [activeKey, rows]);
 
   const set: SetDetail = (key, value) =>
     setDetail((prev) => ({ ...prev, [key]: value }));
@@ -1595,14 +1610,32 @@ const TicketLinesPage: React.FC<TicketLinesPageProps> = ({
         onActivate={setActiveKey}
         onCustomerChange={handleCustomerChange}
         onDivisionChange={(key, division) => updateRow(key, { lkpLineDivision: division })}
-        onMoneyChange={(key, field, value) =>
+        onMoneyChange={(key, field, value) => {
+          if (field === "txtLineSChgV" && context) {
+            setRows((prev) =>
+              padLines(
+                prev.map((row) =>
+                  row.key === key
+                    ? {
+                        ...row,
+                        txtLineSChgV: (
+                          toNumber(value) - toNumber(row.txtLineSChg)
+                        ).toFixed(2),
+                      }
+                    : row,
+                ),
+              ),
+            );
+            return;
+          }
+
           field === "txtLineInvAmt" && context
             ? // a typed Inv. Amt. is kept as typed (it is not worked out again until another amount of the line changes)
               setRows((prev) =>
                 padLines(prev.map((row) => (row.key === key ? { ...row, txtLineInvAmt: value } : row))),
               )
-            : updateRow(key, { [field]: value }, field === "txtLineFare" || field === "txtLineTax")
-        }
+            : updateRow(key, { [field]: value }, field === "txtLineFare" || field === "txtLineTax");
+        }}
         onInvAmtCommit={applyTypedInvAmt}
         calculated={context !== undefined}
         onTypeChange={(key, type) => updateRow(key, { txtLineBType: type })}
@@ -1615,6 +1648,7 @@ const TicketLinesPage: React.FC<TicketLinesPageProps> = ({
         onAction={handleAction}
         kbAccountOptions={context ? kbAccountOptions : undefined}
         kbAmtDisabled={context !== undefined && !kbCustomer?.fkbaccountid}
+        //@ts-ignore
         attachEnabled={attachEnabled}
       />
       <TicketLinesActions
