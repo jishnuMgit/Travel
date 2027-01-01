@@ -2014,14 +2014,6 @@ ALTER TABLE ONLY dbo.tblusersession
 
 
 --
--- Name: tblusersession tblusersession_fuserid_key; Type: CONSTRAINT; Schema: dbo; Owner: postgres
---
-
-ALTER TABLE ONLY dbo.tblusersession
-    ADD CONSTRAINT tblusersession_fuserid_key UNIQUE (fuserid);
-
-
---
 -- Name: tblusersession tblusersession_pkey; Type: CONSTRAINT; Schema: dbo; Owner: postgres
 --
 

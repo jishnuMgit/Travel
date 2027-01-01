@@ -161,28 +161,13 @@ export const login = async (
     );
 
     const sessionToken = randomUUID();
-    const sessionResult = await pool.query<{ fsessionid: number }>(
+    await pool.query(
       `
         INSERT INTO dbo.tblusersession (fuserid, fsessiontoken, fcoid)
         VALUES ($1, $2, $3)
-        ON CONFLICT (fuserid) DO UPDATE
-          SET fsessiontoken = EXCLUDED.fsessiontoken,
-              fcoid = EXCLUDED.fcoid,
-              fcreatedat = now(),
-              flastactivity = now(),
-              fexpiresat = now() + interval '24 hours'
-          WHERE dbo.tblusersession.fexpiresat <= now()
-        RETURNING fsessionid
       `,
       [PstrUserID, sessionToken, pstrCOID],
     );
-
-    if (sessionResult.rowCount === 0) {
-      return res.status(409).json({
-        success: false,
-        message: "This user is already logged in on another device",
-      });
-    }
 
     res.cookie("sessionToken", sessionToken, {
       httpOnly: true,
