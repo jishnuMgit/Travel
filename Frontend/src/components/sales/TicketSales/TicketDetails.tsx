@@ -1154,7 +1154,7 @@ const TicketRoutePanel: React.FC<
         label="Class :"
         htmlFor="txtClass"
         labelClassName={L1}
-        className="min-w-0 ml-6.5"
+        className="min-w-0 -ml-7.5"
       >
         <input
           id="txtClass"
