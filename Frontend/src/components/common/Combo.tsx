@@ -130,7 +130,7 @@ const twoColumnClassNames: ClassNamesConfig<Option, false> = {
   // no padding on the row: the two columns carry their own padding, so the
   // divider line runs the full row height and the columns line up.
   option: ({ isFocused, isSelected }) => `
-    !cursor-pointer !p-0 !text-[12px] !text-[#24364d]
+    !cursor-pointer !p-0 !text-[14px] !text-[#24364d]
     ${isSelected ? "!bg-[#e7f7ed]" : isFocused ? "!bg-[#f2faf5]" : "!bg-white"}
   `,
 };
