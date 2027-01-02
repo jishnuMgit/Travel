@@ -31,10 +31,16 @@ import type { MenuNode } from "../types/menu";
 ========================================================= */
 
 export const menuRouteMap: Record<string, string> = {
-  travelTicketSales: "/ticket-sales",
-  travelHotelSales: "/hotel-sales",
-  travelOtherService: "/Other-Service",
-  travelAirline: "/Airline",
+  /* =========================================================
+     TRAVEL / TOURISM
+  ========================================================= */
+  mnuTicketSales: "/ticket-sales",
+  mnuHotelSales: "/hotel-sales",
+  mnuOtherSales: "/Other-Service",
+  mnuAirline: "/Airline",
+  mnuServiceType: "/Setup/ServiceType",
+  mnuServiceChargePolicy: "/Setup/ServiceChargePolicy",
+  /* TRAVEL - REPORTS */
   travelCustomerSales: "/Report/RptCustomerSales",
   travelStaffReport: "/Report/Staff",
   travelAirlineReport: "/Report/Airline",
@@ -46,9 +52,6 @@ export const menuRouteMap: Record<string, string> = {
   travelStaffProfit: "/Report/StaffWiseProfit",
   travelAirlineProfit: "/Report/AirlineWiseProfit",
   travelBspBillImportExport: "/Report/BspBillImportExport",
-  travelServiceChargePolicy: "/Setup/ServiceChargePolicy",
-  travelServiceType: "/Setup/ServiceType",
-  Customerdivision:"/Setup/Customerdivision",
   /* =========================================================
      PURCHASE
   ========================================================= */
@@ -236,163 +239,11 @@ mnuYear:"/Administration/Year",
 mnuDocument:"/Administration/Document",
 };
 
-export const TRAVEL_NODE: MenuNode = {
-  fmenuid: "__travel__",
-  fmenuname: "mnuTravel",
-  fmenucaption: "Travel",
-  fmenubuttons: "0",
-  children: [
-    {
-      fmenuid: "__travel_sales__",
-      fmenuname: "mnuTravelSales",
-      fmenucaption: "Sales",
-      fmenubuttons: "0",
-      children: [
-        {
-          fmenuid: "__travel_sales_ticket__",
-          fmenuname: "travelTicketSales",
-          fmenucaption: "Ticket Sales",
-          fmenubuttons: "0",
-          children: [],
-        },
-        {
-          fmenuid: "__travel_sales_hotel__",
-          fmenuname: "travelHotelSales",
-          fmenucaption: "Hotel Sales",
-          fmenubuttons: "0",
-          children: [],
-        },
-        {
-          fmenuid: "__travel_sales_other__",
-          fmenuname: "travelOtherService",
-          fmenucaption: "Other Service",
-          fmenubuttons: "0",
-          children: [],
-        },
-        {
-          fmenuid: "__travel_sales_airline__",
-          fmenuname: "travelAirline",
-          fmenucaption: "Airline",
-          fmenubuttons: "0",
-          children: [],
-        },
-      ],
-    },
-    {
-      fmenuid: "__travel_reports__",
-      fmenuname: "mnuTravelReports",
-      fmenucaption: "Sales Report",
-      fmenubuttons: "0",
-      children: [
-        {
-          fmenuid: "__travel_report_customer__",
-          fmenuname: "travelCustomerSales",
-          fmenucaption: "Customer Sales",
-          fmenubuttons: "0",
-          children: [],
-        },
-        {
-          fmenuid: "__travel_report_staff__",
-          fmenuname: "travelStaffReport",
-          fmenucaption: "Staff Report",
-          fmenubuttons: "0",
-          children: [],
-        },
-        {
-          fmenuid: "__travel_report_airline__",
-          fmenuname: "travelAirlineReport",
-          fmenucaption: "Airline Report",
-          fmenubuttons: "0",
-          children: [],
-        },
-        {
-          fmenuid: "__travel_report_daily__",
-          fmenuname: "travelDailyReport",
-          fmenucaption: "Daily Report",
-          fmenubuttons: "0",
-          children: [],
-        },
-        {
-          fmenuid: "__travel_report_bsp_ticket__",
-          fmenuname: "travelBspTicketwise",
-          fmenucaption: "BSP Sales Ticketwise",
-          fmenubuttons: "0",
-          children: [],
-        },
-        {
-          fmenuid: "__travel_report_bsp_airline__",
-          fmenuname: "travelBspAirlinewise",
-          fmenucaption: "BSP Sales Airlinewise",
-          fmenubuttons: "0",
-          children: [],
-        },
-        {
-          fmenuid: "__travel_report_customer_profit__",
-          fmenuname: "travelCustomerProfit",
-          fmenucaption: "Customer Wise Profit",
-          fmenubuttons: "0",
-          children: [],
-        },
-        {
-          fmenuid: "__travel_report_supplier_profit__",
-          fmenuname: "travelSupplierProfit",
-          fmenucaption: "Supplier Wise Profit",
-          fmenubuttons: "0",
-          children: [],
-        },
-        {
-          fmenuid: "__travel_report_staff_profit__",
-          fmenuname: "travelStaffProfit",
-          fmenucaption: "Staff Wise Profit",
-          fmenubuttons: "0",
-          children: [],
-        },
-        {
-          fmenuid: "__travel_report_airline_profit__",
-          fmenuname: "travelAirlineProfit",
-          fmenucaption: "Airline Wise Profit",
-          fmenubuttons: "0",
-          children: [],
-        },
-        {
-          fmenuid: "__travel_report_bsp_bill__",
-          fmenuname: "travelBspBillImportExport",
-          fmenucaption: "BSP Bill Import/Export",
-          fmenubuttons: "0",
-          children: [],
-        },
-      ],
-    },
-    {
-      fmenuid: "__travel_setup__",
-      fmenuname: "mnuTravelSetup",
-      fmenucaption: "Setup",
-      fmenubuttons: "0",
-      children: [
-        {
-          fmenuid: "__travel_setup_service_charge__",
-          fmenuname: "travelServiceChargePolicy",
-          fmenucaption: "Service Charge Policy",
-          fmenubuttons: "0",
-          children: [],
-        },
-        {
-          fmenuid: "__travel_setup_service_type__",
-          fmenuname: "travelServiceType",
-          fmenucaption: "Service Type",
-          fmenubuttons: "0",
-          children: [],
-        },
-         {
-          fmenuid: "menCustomerdivision",
-          fmenuname: "Customerdivision",
-          fmenucaption: "Customer division",
-          fmenubuttons: "0",
-          children: [],
-        },
-      ],
-    },
-  ],
+/* Rows whose fmenuname is also used by another row, so they are routed by
+   fmenuid: Travel > Setups > Customer Division shares "mnuCustomerDivision"
+   with Finance > Setup > Customer Division. */
+const menuIdRouteMap: Record<string, string> = {
+  "010304": "/Setup/Customerdivision",
 };
 
 /* =========================================================
@@ -516,5 +367,5 @@ export function getMenuIcon(node: MenuNode, depth: number): React.ReactNode {
 }
 
 export function getMenuRoute(node: MenuNode): string | undefined {
-  return menuRouteMap[node.fmenuname];
+  return menuIdRouteMap[node.fmenuid] ?? menuRouteMap[node.fmenuname];
 }
