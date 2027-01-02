@@ -6,7 +6,7 @@
 // with it, as in the old form. A saved line is deleted at once by the x of the popup (deleteCustomerAttachLineWith).
 //
 // The checking of the uploaded files (any type, the size limits) is COMMON: utils/fileUpload.ts.
-// The keys are the element ids of the popup: txtSlNo, txtFileName, imgFile, txtNote, txtRowState (state name = element id =
+// The keys are the element ids of the popup: txtLineNo, txtFileName, imgFile, txtNote, txtRowState (state name = element id =
 // payload key = response key).
 import type { PoolClient } from "pg";
 import pool from "../../../DB/db";
@@ -21,12 +21,12 @@ export type AttachKey = {
   lkpBranch: string;
   lkpTktType: string;
   txtTktSLNo: string;
-  txtSuffix: number; // the Sl. No. of the ticket (fsuffix); the line of a file is fslno
+  txtSlNo: number; // the Sl. No. of the ticket (fslno); the line of a file is flineno
 };
 
 // a line of the popup as the page sends it with the ticket (only the lines that were added / changed)
 export type CustomerAttachRow = {
-  txtSlNo: number; // the line; 0 = a new line without a number: the service gives the next free one
+  txtLineNo: number; // the line; 0 = a new line without a number: the service gives the next free one
   txtFileName: string; // File Name
   imgFile: Buffer | null; // the file; null = no new file (a saved line keeps its file)
   txtNote: string | null; // Note
@@ -35,7 +35,7 @@ export type CustomerAttachRow = {
 
 // a line of the list the page gets (no file content: the file is read when it is viewed)
 export type CustomerAttachInfo = {
-  txtSlNo: number;
+  txtLineNo: number;
   txtFileName: string;
   txtNote: string | null;
 };
@@ -75,7 +75,7 @@ export const cleanCustomerAttachRows = (raw: unknown): CustomerAttachRow[] | nul
     const imgFile = decodeUpload(r.imgFile);
     total += imgFile?.length ?? 0;
 
-    rows.push({ txtSlNo: toSlNo(r.txtSlNo), txtFileName, imgFile, txtNote: txtNote === "" ? null : txtNote, txtRowState: state });
+    rows.push({ txtLineNo: toSlNo(r.txtLineNo), txtFileName, imgFile, txtNote: txtNote === "" ? null : txtNote, txtRowState: state });
   }
 
   checkUploadTotal(total);
@@ -87,7 +87,7 @@ const callCAttachSp = async (
   mode: "G" | "S" | "M" | "D1" | "D",
   key: AttachKey,
   p: {
-    txtSlNo?: number | null;
+    txtLineNo?: number | null;
     txtFileName?: string | null;
     imgFile?: Buffer | null;
     txtNote?: string | null;
@@ -104,14 +104,14 @@ const callCAttachSp = async (
        p_lkpbranch     => $4::varchar,
        p_lkptkttype    => $5::varchar,
        p_txttktslno    => $6::varchar,
-       p_txtslno => $7::smallint,
+       p_txtlineno => $7::smallint,
        p_txtfilename   => $8::varchar,
        p_imgfile       => $9::bytea,
        p_txtnote       => $10::varchar,
        p_pstruserid    => $11::varchar,
        p_dtpserverdate => $12::timestamp,
        p_result_cursor => $13::refcursor,
-       p_txtsuffix       => $14::varchar
+       p_txtslno       => $14::smallint
      )`,
     [
       mode,
@@ -120,14 +120,14 @@ const callCAttachSp = async (
       key.lkpBranch,
       key.lkpTktType,
       key.txtTktSLNo,
-      p.txtSlNo ?? null,
+      p.txtLineNo ?? null,
       p.txtFileName ?? null,
       p.imgFile ?? null,
       p.txtNote ?? null,
       p.PstrUserID ?? null,
       p.dtpServerDate ?? null,
       p.cursorName ?? "ticketsalescattach_cursor",
-      key.txtSuffix,
+      key.txtSlNo,
     ],
   );
 };
@@ -145,26 +145,26 @@ export const saveCustomerAttachRowsWith = async (
 
   // the next free line for a row that has none
   const used = await db.query(
-    `SELECT COALESCE(MAX(fslno), 0) AS max
+    `SELECT COALESCE(MAX(flineno), 0) AS max
        FROM dbo.tblticketsalescattach
-      WHERE fcoid = $1 AND fyear = $2 AND fbrid = $3 AND ftickettypeid = $4 AND fticketslno = $5 AND fsuffix = $6`,
-    [key.PstrCoID, key.PstrYear, key.lkpBranch, key.lkpTktType, key.txtTktSLNo, key.txtSuffix],
+      WHERE fcoid = $1 AND fyear = $2 AND fbrid = $3 AND ftickettypeid = $4 AND fticketslno = $5 AND fslno = $6`,
+    [key.PstrCoID, key.PstrYear, key.lkpBranch, key.lkpTktType, key.txtTktSLNo, key.txtSlNo],
   );
   let nextSlNo = Number(used.rows[0]?.max ?? 0) + 1;
   for (const row of rows) {
-    if (row.txtRowState === "added" && row.txtSlNo >= nextSlNo) nextSlNo = row.txtSlNo + 1;
+    if (row.txtRowState === "added" && row.txtLineNo >= nextSlNo) nextSlNo = row.txtLineNo + 1;
   }
 
   for (const row of rows) {
     if (row.txtRowState === "modified") {
-      if (row.txtSlNo < 1) throw new UploadError("Line is not valid");
+      if (row.txtLineNo < 1) throw new UploadError("Line is not valid");
       await callCAttachSp(db, "M", key, { ...row, PstrUserID, dtpServerDate });
       continue;
     }
 
     await callCAttachSp(db, "S", key, {
       ...row,
-      txtSlNo: row.txtSlNo > 0 ? row.txtSlNo : nextSlNo++,
+      txtLineNo: row.txtLineNo > 0 ? row.txtLineNo : nextSlNo++,
       PstrUserID,
       dtpServerDate,
     });
@@ -172,15 +172,15 @@ export const saveCustomerAttachRowsWith = async (
 };
 
 // Delete ONE line of the ticket at once (the x of the popup). Returns the file name of the line, null = there was no such line.
-export const deleteCustomerAttachLineWith = async (db: Db, key: AttachKey, txtSlNo: number): Promise<string | null> => {
+export const deleteCustomerAttachLineWith = async (db: Db, key: AttachKey, txtLineNo: number): Promise<string | null> => {
   const found = await db.query(
     `SELECT ffilename FROM dbo.tblticketsalescattach
-      WHERE fcoid = $1 AND fyear = $2 AND fbrid = $3 AND ftickettypeid = $4 AND fticketslno = $5 AND fsuffix = $6 AND fslno = $7`,
-    [key.PstrCoID, key.PstrYear, key.lkpBranch, key.lkpTktType, key.txtTktSLNo, key.txtSuffix, txtSlNo],
+      WHERE fcoid = $1 AND fyear = $2 AND fbrid = $3 AND ftickettypeid = $4 AND fticketslno = $5 AND fslno = $6 AND flineno = $7`,
+    [key.PstrCoID, key.PstrYear, key.lkpBranch, key.lkpTktType, key.txtTktSLNo, key.txtSlNo, txtLineNo],
   );
   if (found.rows.length === 0) return null;
 
-  await callCAttachSp(db, "D1", key, { txtSlNo });
+  await callCAttachSp(db, "D1", key, { txtLineNo });
   return String(found.rows[0].ffilename ?? "");
 };
 
@@ -196,7 +196,7 @@ export const fetchCustomerAttachListWith = async (db: Db, key: AttachKey): Promi
   const result = await db.query(`FETCH ALL FROM "${cursorName}"`);
 
   return result.rows.map((r) => ({
-    txtSlNo: Number(r.fslno),
+    txtLineNo: Number(r.flineno),
     txtFileName: r.ffilename ?? "",
     txtNote: r.fnote ?? null,
   }));
@@ -205,13 +205,13 @@ export const fetchCustomerAttachListWith = async (db: Db, key: AttachKey): Promi
 // One file, to view / download it.
 export const getCustomerAttachFile = async (
   key: AttachKey,
-  txtSlNo: number,
+  txtLineNo: number,
 ): Promise<{ bytes: Buffer; mime: string; name: string } | null> => {
   const result = await pool.query(
     `SELECT ffile, ffilename
        FROM dbo.tblticketsalescattach
-      WHERE fcoid = $1 AND fyear = $2 AND fbrid = $3 AND ftickettypeid = $4 AND fticketslno = $5 AND fsuffix = $6 AND fslno = $7`,
-    [key.PstrCoID, key.PstrYear, key.lkpBranch, key.lkpTktType, key.txtTktSLNo, key.txtSuffix, txtSlNo],
+      WHERE fcoid = $1 AND fyear = $2 AND fbrid = $3 AND ftickettypeid = $4 AND fticketslno = $5 AND fslno = $6 AND flineno = $7`,
+    [key.PstrCoID, key.PstrYear, key.lkpBranch, key.lkpTktType, key.txtTktSLNo, key.txtSlNo, txtLineNo],
   );
   const row = result.rows[0];
   if (!row || !row.ffile) return null;

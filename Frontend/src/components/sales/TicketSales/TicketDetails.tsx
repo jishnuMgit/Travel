@@ -98,7 +98,7 @@ type FormState = {
   lkpTktType: string | null; // fticketTypeid
   txtTktTypeName: string; // ftickttypename of the selected ticket type
   txtTktSLNo: string;
-  txtSuffix: string; // fSlNo (txtSuffix): starts at 1
+  txtSlNo: string; // fSlNo (txtSlNo): starts at 1
   lkpAirlineNo: string | null;
   lkpBranch: string | null;
   lkpIATA: string | null;
@@ -138,6 +138,7 @@ type FormState = {
   txtCarrierCode: string;
   txtFareBasis: string;
   lkpMerchant: string | null;
+  txtOrigin: string; // Origin: M = entered by hand (the small box beside GDS)
   txtFopCash: string;
   txtFopCc: string;
   txtFopEp: string;
@@ -243,7 +244,7 @@ const initialForm = (): FormState => ({
   lkpTktType: null,
   txtTktTypeName: "",
   txtTktSLNo: "",
-  txtSuffix: "1",
+  txtSlNo: "1",
   lkpAirlineNo: null,
   lkpBranch: null,
   lkpIATA: null,
@@ -283,6 +284,7 @@ const initialForm = (): FormState => ({
   txtCarrierCode: "",
   txtFareBasis: "",
   lkpMerchant: null,
+  txtOrigin: "M",
   txtFopCash: "0.00",
   txtFopCc: "0.00",
   txtFopEp: "0.00",
@@ -306,7 +308,7 @@ const formFromTicket = (t: LoadedTicket, tktName: string): Partial<FormState> =>
   lkpTktType: t.lkpTktType,
   txtTktTypeName: tktName,
   txtTktSLNo: t.txtTktSLNo,
-  txtSuffix: String(t.txtSuffix),
+  txtSlNo: String(t.txtSlNo),
   lkpAirlineNo: orNull(t.lkpAirlineNo),
   lkpBranch: orNull(t.lkpBranch),
   lkpIATA: orNull(t.lkpIATA),
@@ -341,6 +343,7 @@ const formFromTicket = (t: LoadedTicket, tktName: string): Partial<FormState> =>
   txtCarrierCode: t.txtCarrierCode,
   txtFareBasis: t.txtFareBasis,
   lkpMerchant: orNull(t.lkpMerchant),
+  txtOrigin: t.txtOrigin || "M",
 
   lkpFOP: orNull(t.lkpFOP),
   txtGFare: money2(t.txtGFare),
@@ -578,6 +581,7 @@ const TicketTopBar: React.FC<
   PartProps & {
     ticketNoRef: React.RefObject<HTMLInputElement | null>;
     onSearch: () => void;
+    airlineCodes: Record<string, string>; // Airline No. -> airline code (SV): a new Airline changes the Carrier Code
     onTicketNoLeave: () => void; // leaving the Ticket No. box loads the ticket when it is saved
     airlineIdOptions: Option[];
     airlineNameOptions: Option[];
@@ -595,6 +599,7 @@ const TicketTopBar: React.FC<
   set,
   ticketNoRef,
   onSearch,
+  airlineCodes,
   onTicketNoLeave,
   airlineIdOptions,
   airlineNameOptions,
@@ -641,8 +646,10 @@ const TicketTopBar: React.FC<
           onChange={(event) => set("txtTktSLNo", event.target.value)}
           onBlur={onTicketNoLeave}
           onKeyDown={(event) => {
+            // Enter loads a saved ticket; a Ticket No. that is not saved yet is a NEW ticket: no message, you go on to fill it
+            // (the Search button is the one that says "not found")
             if (event.key === "Enter") {
-              onSearch();
+              onTicketNoLeave();
             }
           }}
           className={`input-style w-[124px] shrink-0 !text-[16px] ${keyLocked ? "!bg-[#eef1f4]" : ""}`} // room for 10 digits
@@ -650,15 +657,15 @@ const TicketTopBar: React.FC<
 
         {/* Sl. No. (fSlNo): 1 to start with */}
         <input
-          id="txtSuffix"
+          id="txtSlNo"
           aria-label="Sl. No."
           inputMode="numeric"
           maxLength={1}
-          value={form.txtSuffix}
+          value={form.txtSlNo}
           onFocus={(event) => event.target.select()}
           onBlur={onSlNoLeave}
           onChange={(event) => {
-            if (/^\d{0,2}$/.test(event.target.value)) set("txtSuffix", event.target.value);
+            if (/^\d{0,2}$/.test(event.target.value)) set("txtSlNo", event.target.value);
           }}
           className="input-style -ml-2  max-w-[20px] shrink-0 field-sizing-content !px-1  text-center !text-[16px]"
         />
@@ -679,7 +686,16 @@ const TicketTopBar: React.FC<
           idOptions={airlineIdOptions}
           nameOptions={airlineNameOptions}
           value={form.lkpAirlineNo}
-          onChange={(v) => set("lkpAirlineNo", v)}
+          onChange={(v) => {
+            // a new Airline: the Carrier Code that was filled in for the old one (or is empty) becomes the new airline's;
+            // a Carrier Code typed by the user is not touched
+            const oldAuto = carrierForRoute(form.txtRoute, form.lkpAirlineNo ? airlineCodes[form.lkpAirlineNo] : undefined);
+            set("lkpAirlineNo", v);
+            if (v && (form.txtCarrierCode.trim() === "" || form.txtCarrierCode.trim() === oldAuto)) {
+              const next = carrierForRoute(form.txtRoute, airlineCodes[v]);
+              if (next !== "") set("txtCarrierCode", next);
+            }
+          }}
           idWidth="w-[80px] shrink-0"
           fitMenuToPair
           idMenuWidth={260}
@@ -993,7 +1009,7 @@ const TicketDetailsFields: React.FC<
     </Field>
     
     <Field label="Void :" labelClassName={LE} className="min-w-0 lg:col-span-2 ml-5 mb-2">
-      <div className="w-full min-w-0">
+      <div className="w-[72px] min-w-0">
         <Combo
         id="lkpVoid"
         fitMenuToBox
@@ -1109,13 +1125,25 @@ const inputClassforTicketRoutePanel = "w-full min-w-0 input-style";
 const greyBoxClass =
   "h-[30px] w-[30px] shrink-0 rounded-[2px] border border-[#cbd2dc] bg-[#e5e7eb]";
 
+/* The old txtRoute_Leave: when the Route is left and the Carrier Code is empty, it is filled with the airline code (2 characters) once for
+   each sector of the Route: GetRouteCount (letters / 3; one code = 1 sector, else codes - 1; no route = 1) and CopyCarrier. */
+const carrierForRoute = (route: string, airlineCode: string | undefined): string => {
+  const code = (airlineCode ?? "").trim().slice(0, 2);
+  if (code === "") return "";
+  const letters = route.replace(/ /g, "").length;
+  const codes = letters / 3;
+  const sectors = letters === 0 ? 1 : codes === 1 ? 1 : Math.max(1, Math.floor(codes) - 1);
+  return formatCarrierCodes(code.repeat(sectors), sectors);
+};
+
 const TicketRoutePanel: React.FC<
   PartProps & {
     onCnjChange: (value: string | null) => void;
     merchantOptions: Option[];
     gdsOptions: Option[];
+    airlineCodes: Record<string, string>; // Airline No. -> airline code (SV)
   }
-> = ({ form, set, onCnjChange, merchantOptions, gdsOptions }) => (
+> = ({ form, set, onCnjChange, merchantOptions, gdsOptions, airlineCodes }) => (
   <div className="@container min-w-0">
     <div
       className={`${panelClass} grid h-full grid-cols-1 items-center gap-x-4 gap-y-2`}
@@ -1132,6 +1160,13 @@ const TicketRoutePanel: React.FC<
           maxLength={ROUTE_MAX_LENGTH}
           autoCapitalize="characters"
           onChange={(e) => set("txtRoute", formatRoute(e.target.value))}
+          onBlur={() => {
+            // leaving the Route: an empty Carrier Code gets the airline code for each sector (the old txtRoute_Leave)
+            if (form.txtCarrierCode.trim() === "" && form.lkpAirlineNo) {
+              const carrier = carrierForRoute(form.txtRoute, airlineCodes[form.lkpAirlineNo]);
+              if (carrier !== "") set("txtCarrierCode", carrier);
+            }
+          }}
           className={inputClassforTicketRoutePanel}
         />
       </Field>
@@ -1201,40 +1236,41 @@ const TicketRoutePanel: React.FC<
       <div className="grid grid-cols-2 gap-x-2">
        <Field label="GDS :" labelClassName={L1} className="min-w-0">
   <div className="flex w-full min-w-0 items-center gap-1">
-    <div className="w-[140px] shrink-0">
-      <Combo
-        id="lkpGDS"
-        secondColumnExtra={48}
-        firstHeader="Name"
-        secondHeader="ID"
-        options={gdsOptions}
-        value={form.lkpGDS}
-        onChange={(v) => set("lkpGDS", v)}
-        className="w-full"
-        isSearchable
-      />
-    </div>
+    <Combo
+      id="lkpGDS"
+      menuWidth={200}
+      secondColumnExtra={48}
+      firstHeader="Name"
+      secondHeader="ID"
+      options={gdsOptions}
+      value={form.lkpGDS}
+      onChange={(v) => set("lkpGDS", v)}
+      className="min-w-0 flex-1"
+      isSearchable
+    />
     <input
-      id="txtGdsCode"
+      id="txtOrigin"
       readOnly
       tabIndex={-1}
-      aria-label="GDS code"
-      value=""
-      className={greyBoxClass}
+      aria-label="Origin"
+      value={form.txtOrigin}
+      title="Origin: M = entered by hand"
+      className={`${greyBoxClass} text-center text-[13px] font-semibold`}
     />
   </div>
 </Field>
 
-        <Field label="Merchant :" labelClassName={L1} className="min-w-0 ml-13.5">
+        <Field label="Merchant :" labelClassName={L1} className="min-w-0">
           <Combo
             id="lkpMerchant"
-            secondColumnExtra={56}
-            firstHeader="Name"
-            secondHeader="ID"
+            menuWidth={190}
+            firstColumnWidth={44}
+            firstHeader="ID"
+            secondHeader="Name"
             options={merchantOptions}
             value={form.lkpMerchant}
             onChange={(v) => set("lkpMerchant", v)}
-            className="w-20 min-w-0"
+            className="w-full min-w-0"
             isSearchable
           />
         </Field>
@@ -1252,6 +1288,47 @@ const A2 = "w-[90px] shrink-0 @2xl:w-[52px]";
 const A3 = "w-[90px] shrink-0";
 const A4 = "w-[90px] shrink-0"; // fits "Sup. Fee VAT :"
 
+/* Enter in the amounts box goes DOWN each column (not along each row): FOP, FOP Cash, FOP CC, FOP EP, then G. Fare, S. Fare, Tax, K7,
+   then Sup. Fee, A/L Com. type, A/L Com. % and A/L Com. Amt. A box that is read-only (worked out) is skipped; after the last one the
+   focus goes to the next box after this panel. */
+const AMOUNTS_ENTER_ORDER = [
+  "lkpFOP", "txtFopCash", "txtFopCc", "txtFopEp",
+  "txtGFare", "txtSFare", "txtTax", "txtK7",
+  "txtSupFee", "lkpALCom", "txtALCom", "txtALComAmt",
+];
+
+const onAmountsEnter = (event: React.KeyboardEvent<HTMLElement>) => {
+  if (event.key !== "Enter" || event.defaultPrevented) return;
+  const target = event.target as HTMLElement;
+  if (target.tagName === "TEXTAREA" || target.tagName === "BUTTON") return;
+
+  const at = AMOUNTS_ENTER_ORDER.indexOf(target.id);
+  if (at < 0) return; // not one of the boxes above: the common Enter-as-Tab does it
+
+  const usable = (el: HTMLElement | null): el is HTMLInputElement =>
+    !!el && el.offsetParent !== null && el.tabIndex !== -1 && !(el as HTMLInputElement).readOnly && !(el as HTMLInputElement).disabled;
+
+  event.preventDefault();
+  for (let i = at + 1; i < AMOUNTS_ENTER_ORDER.length; i++) {
+    const next = document.getElementById(AMOUNTS_ENTER_ORDER[i]);
+    if (usable(next)) {
+      next.focus();
+      return;
+    }
+  }
+
+  // the last box of the panel: the first box after the panel
+  const panel = event.currentTarget;
+  const all = Array.from(
+    document.querySelectorAll<HTMLElement>("input:not([disabled]):not([type=hidden]):not([tabindex=\"-1\"]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]):not([tabindex=\"-1\"])"),
+  ).filter((el) => el.offsetParent !== null);
+  let last = -1;
+  all.forEach((el, index) => {
+    if (panel.contains(el)) last = index;
+  });
+  if (last >= 0 && last < all.length - 1) all[last + 1].focus();
+};
+
 const TicketAmountsPanel: React.FC<
   PartProps & {
     computed: Computed;
@@ -1261,6 +1338,7 @@ const TicketAmountsPanel: React.FC<
 > = ({ form, set, computed, fopOptions, alComTypeOptions }) => (
   <div className="@container min-w-0">
     <div
+      onKeyDown={onAmountsEnter}
       className={`${panelClass} grid h-full grid-cols-1 content-start items-center gap-x-3 gap-y-2 @md:grid-cols-2 @2xl:grid-cols-[1.08fr_1fr_1.21fr_1.21fr] @2xl:gap-x-8`}
     >
       {/* Row 1 */}
@@ -1610,7 +1688,7 @@ console.log(onClose);
   }, []);
 
   /* Pax type lookup (tblttpram, fptype = PXTP): value = fpid (A, C, I). The box
-     shows the name; the list reads "Name | ID". */
+     shows the name; the list reads "ID | Name". */
   const [paxTypeOptions, setPaxTypeOptions] = useState<Option[]>([]);
 
   useEffect(() => {
@@ -1623,7 +1701,8 @@ console.log(onClose);
           rows.map((r) => ({
             value: r.fpid,
             label: r.fpname ?? r.fpid, // the box shows the name
-            secondLabel: r.fpid, // the list reads "Name | ID"
+            listFirst: r.fpid, // the list reads "ID | Name"
+            secondLabel: r.fpname ?? r.fpid,
           })),
         );
       })
@@ -1934,6 +2013,7 @@ console.log(onClose);
      ID combo shows fairlineno, Name combo shows fairlinename. */
   const [airlineIdOptions, setAirlineIdOptions] = useState<Option[]>([]);
   const [airlineNameOptions, setAirlineNameOptions] = useState<Option[]>([]);
+  const [airlineCodes, setAirlineCodes] = useState<Record<string, string>>({}); // Airline No. -> airline code (SV)
 
   useEffect(() => {
     let cancelled = false;
@@ -1948,6 +2028,7 @@ console.log(onClose);
             secondLabel: r.fairlinename, // the ID list shows "ID | Name"
           })),
         );
+        setAirlineCodes(Object.fromEntries(rows.filter((r) => r.fairlinecode).map((r) => [r.fairlineno, String(r.fairlinecode)])));
         setAirlineNameOptions(
           rows.map((r) => ({
             value: r.fairlineno,
@@ -2009,7 +2090,7 @@ console.log(onClose);
      (it was loaded, or it was just saved), as in the old form. Another ticket no. is a new ticket again, and so is another
      Sl. No.: a Ticket No. has a row for each Sl. No. (both tables), the Sl. No. box starts at 1. */
   const [savedKey, setSavedKey] = useState("");
-  const ticketKey = `${form.lkpTktType ?? ""}|${form.txtTktSLNo.trim()}|${form.txtSuffix.trim()}`;
+  const ticketKey = `${form.lkpTktType ?? ""}|${form.txtTktSLNo.trim()}|${form.txtSlNo.trim()}`;
   const isModify = savedKey !== "" && savedKey === ticketKey;
 
   /* The rules of the old form (ValidateMe) before a save: the form, the fares panel, the ticket type and the D/I.
@@ -2153,7 +2234,7 @@ console.log(onClose);
         lkpBranch: form.lkpBranch ?? "",
         lkpTktType: form.lkpTktType ?? "",
         txtTktSLNo: form.txtTktSLNo.trim(),
-        txtSuffix: Number(form.txtSuffix) || 1,
+        txtSlNo: Number(form.txtSlNo) || 1,
         customerAttachRows: rows,
         dtpServerDate: (await tryGetServerDate()) || null,
       });
@@ -2169,8 +2250,8 @@ console.log(onClose);
 
   // Yes of "Do you want to delete Line n?": a saved line is deleted from the database at once; a line that is only in the page is
   // just dropped. An error (thrown) keeps the line in the popup.
-  const removeCustomerAttachLine = async (txtSlNo: number) => {
-    const entry = customerAttach.find((e) => e.txtSlNo === txtSlNo);
+  const removeCustomerAttachLine = async (txtLineNo: number) => {
+    const entry = customerAttach.find((e) => e.txtLineNo === txtLineNo);
     if (entry?.fromDb) {
       await deleteTicketCustomerAttachLine({
         PstrCoID,
@@ -2178,25 +2259,25 @@ console.log(onClose);
         lkpBranch: form.lkpBranch ?? "",
         lkpTktType: form.lkpTktType ?? "",
         txtTktSLNo: form.txtTktSLNo.trim(),
-        txtSuffix: Number(form.txtSuffix) || 1,
-        txtSlNo,
+        txtSlNo: Number(form.txtSlNo) || 1,
+        txtLineNo,
         dtpServerDate: (await tryGetServerDate()) || null,
       });
       notify.success(deleteSuccessMessage(), "Ticket Sales - Cust. Attach"); // the common message of a delete
     }
-    setCustomerAttach((previous) => previous.filter((e) => e.txtSlNo !== txtSlNo));
+    setCustomerAttach((previous) => previous.filter((e) => e.txtLineNo !== txtLineNo));
   };
 
   // View of a saved line: read from the server
-  const loadCustomerAttachFile = (txtSlNo: number) =>
+  const loadCustomerAttachFile = (txtLineNo: number) =>
     getTicketCustomerAttachFile({
       PstrCoID,
       PstrYear,
       lkpBranch: form.lkpBranch ?? "",
       lkpTktType: form.lkpTktType ?? "",
       txtTktSLNo: form.txtTktSLNo.trim(),
-      txtSuffix: Number(form.txtSuffix) || 1,
-      txtSlNo,
+      txtSlNo: Number(form.txtSlNo) || 1,
+      txtLineNo,
     });
 
   /* Supplier Attach (the popup of the Supp. Attach button): the files of the ticket (MANY files, each with its Note) are kept here and sent
@@ -2242,7 +2323,7 @@ console.log(onClose);
         lkpBranch: form.lkpBranch ?? "",
         lkpTktType: form.lkpTktType ?? "",
         txtTktSLNo: form.txtTktSLNo.trim(),
-        txtSuffix: Number(form.txtSuffix) || 1,
+        txtSlNo: Number(form.txtSlNo) || 1,
         supplierAttachRows: rows,
         dtpServerDate: (await tryGetServerDate()) || null,
       });
@@ -2258,8 +2339,8 @@ console.log(onClose);
 
   // Yes of "Do you want to delete Line n?": a saved line is deleted from the database at once; a line that is only in the page is
   // just dropped. An error (thrown) keeps the line in the popup.
-  const removeSupplierAttachLine = async (txtSlNo: number) => {
-    const entry = supplierAttach.find((e) => e.txtSlNo === txtSlNo);
+  const removeSupplierAttachLine = async (txtLineNo: number) => {
+    const entry = supplierAttach.find((e) => e.txtLineNo === txtLineNo);
     if (entry?.fromDb) {
       await deleteTicketSupplierAttachLine({
         PstrCoID,
@@ -2267,25 +2348,25 @@ console.log(onClose);
         lkpBranch: form.lkpBranch ?? "",
         lkpTktType: form.lkpTktType ?? "",
         txtTktSLNo: form.txtTktSLNo.trim(),
-        txtSuffix: Number(form.txtSuffix) || 1,
-        txtSlNo,
+        txtSlNo: Number(form.txtSlNo) || 1,
+        txtLineNo,
         dtpServerDate: (await tryGetServerDate()) || null,
       });
       notify.success(deleteSuccessMessage(), "Ticket Sales - Supp. Attach"); // the common message of a delete
     }
-    setSupplierAttach((previous) => previous.filter((e) => e.txtSlNo !== txtSlNo));
+    setSupplierAttach((previous) => previous.filter((e) => e.txtLineNo !== txtLineNo));
   };
 
   // View of a saved line: read from the server
-  const loadSupplierAttachFile = (txtSlNo: number) =>
+  const loadSupplierAttachFile = (txtLineNo: number) =>
     getTicketSupplierAttachFile({
       PstrCoID,
       PstrYear,
       lkpBranch: form.lkpBranch ?? "",
       lkpTktType: form.lkpTktType ?? "",
       txtTktSLNo: form.txtTktSLNo.trim(),
-      txtSuffix: Number(form.txtSuffix) || 1,
-      txtSlNo,
+      txtSlNo: Number(form.txtSlNo) || 1,
+      txtLineNo,
     });
 
   const handleSave = async (
@@ -2306,7 +2387,7 @@ console.log(onClose);
         // the keys are the element ids of this screen
         lkpTktType: form.lkpTktType,
         txtTktSLNo: form.txtTktSLNo,
-        txtSuffix: form.txtSuffix,
+        txtSlNo: form.txtSlNo,
         lkpAirlineNo: form.lkpAirlineNo,
         lkpBranch: form.lkpBranch,
         lkpIATA: form.lkpIATA,
@@ -2339,6 +2420,7 @@ console.log(onClose);
         txtCarrierCode: form.txtCarrierCode,
         txtFareBasis: form.txtFareBasis,
         lkpMerchant: form.lkpMerchant,
+        txtOrigin: form.txtOrigin || "M",
         lkpFOP: form.lkpFOP,
         txtGFare: form.txtGFare,
         txtSupFee: form.txtSupFee,
@@ -2413,7 +2495,7 @@ console.log(onClose);
         lkpTktType: type,
         txtTktSLNo: ticketNo,
         lkpBranch: form.lkpBranch,
-        txtSuffix: slNo,
+        txtSlNo: slNo,
       });
 
       const tktName = tktTypes.find((r) => r.ftickettypeid === ticket.lkpTktType)?.ftickttypename ?? "";
@@ -2432,7 +2514,7 @@ console.log(onClose);
           txtCnjClass: row.txtCnjClass,
         })),
       );
-      setSavedKey(`${ticket.lkpTktType}|${ticket.txtTktSLNo.trim()}|${ticket.txtSuffix}`); // a saved ticket: the button is Modify
+      setSavedKey(`${ticket.lkpTktType}|${ticket.txtTktSLNo.trim()}|${ticket.txtSlNo}`); // a saved ticket: the button is Modify
     } catch (err) {
       const message = err instanceof Error ? err.message : "Failed to load the ticket.";
       if (silent && /not found$/i.test(message)) return;
@@ -2490,7 +2572,7 @@ console.log(onClose);
       lkpTktType: form.lkpTktType ?? "",
       txtTktSLNo: form.txtTktSLNo.trim(),
       lkpBranch: form.lkpBranch,
-      txtSuffix: form.txtSuffix.trim() || null,
+      txtSlNo: form.txtSlNo.trim() || null,
       txtCnjTktSlNo: row.txtCnjTktSlNo.trim(),
       dtpServerDate: (await tryGetServerDate()) || null,
     });
@@ -2557,7 +2639,7 @@ console.log(onClose);
     setCnjOpen(false);
     lastAutoKey.current = ""; // so leaving the Sl. No. box loads the ticket
     setClearVersion((v) => v + 1);
-    setTimeout(() => document.getElementById("txtSuffix")?.focus(), 0);
+    setTimeout(() => document.getElementById("txtSlNo")?.focus(), 0);
   };
 
   const handleDelete = async () => {
@@ -2580,7 +2662,7 @@ console.log(onClose);
         lkpTktType: form.lkpTktType,
         txtTktSLNo: form.txtTktSLNo.trim(),
         lkpBranch: form.lkpBranch,
-        txtSuffix: form.txtSuffix.trim() || null, // only this Sl. No.: the other Sl. Nos of the Ticket No. stay
+        txtSlNo: form.txtSlNo.trim() || null, // only this Sl. No.: the other Sl. Nos of the Ticket No. stay
         dtpServerDate: (await tryGetServerDate()) || null, // the time of the user audit (the server's, not the browser's)
       });
       notify.success(deleteSuccessMessage("Ticket Sales"));
@@ -2592,14 +2674,14 @@ console.log(onClose);
 
   // Enter in Ticket No. or the Search button: always loads (and says when the ticket is not found)
   const handleSearch = () => {
-    lastAutoKey.current = `${form.lkpTktType ?? ""}|${form.txtTktSLNo.trim()}|${form.txtSuffix.trim()}`;
-    void loadTicket(form.lkpTktType, form.txtTktSLNo, form.txtSuffix.trim(), false);
+    lastAutoKey.current = `${form.lkpTktType ?? ""}|${form.txtTktSLNo.trim()}|${form.txtSlNo.trim()}`;
+    void loadTicket(form.lkpTktType, form.txtTktSLNo, form.txtSlNo.trim(), false);
   };
 
   // Automatic load: when the Ticket Type and Ticket No. are given and you leave the Ticket No. box (or pick the type
   // after typing the number). The same ticket is not loaded twice by itself, so what you typed is never overwritten.
   const lastAutoKey = useRef("");
-  const autoLoad = (type: string | null, no: string, slNo: string = form.txtSuffix.trim()) => {
+  const autoLoad = (type: string | null, no: string, slNo: string = form.txtSlNo.trim()) => {
     const key = `${type ?? ""}|${no.trim()}|${slNo}`;
     if (!type || no.trim() === "" || key === lastAutoKey.current) return;
     lastAutoKey.current = key;
@@ -2613,7 +2695,7 @@ console.log(onClose);
   const handleSlNoLeave = async () => {
     if (!form.lkpTktType || form.txtTktSLNo.trim() === "") return;
 
-    const typed = form.txtSuffix.trim();
+    const typed = form.txtSlNo.trim();
     if (typed !== "" && Number(typed) >= 1) {
       autoLoad(form.lkpTktType, form.txtTktSLNo, typed);
       return;
@@ -2626,7 +2708,7 @@ console.log(onClose);
         lkpTktType: form.lkpTktType,
         txtTktSLNo: form.txtTktSLNo.trim(),
       });
-      set("txtSuffix", String(next));
+      set("txtSlNo", String(next));
       lastAutoKey.current = `${form.lkpTktType}|${form.txtTktSLNo.trim()}|${next}`; // a free number: nothing to load
     } catch (err) {
       notify.error(err instanceof Error ? err.message : "Failed to get the next Sl. No.");
@@ -2642,7 +2724,7 @@ console.log(onClose);
     >
       <div className="min-h-fit w-full max-w-375 bg-white p-0">
         <main className="h-fit w-full overflow-hidden border border-gray-400 ">
-          <Header Name="Ticket Sales"/>
+          <Header Name="Ticket Sales" onClose={clearScreen} />
 
           <section className="@container flex flex-col gap-3 px-3.5 pb-6 pt-3">
             <TicketTopBar
@@ -2650,6 +2732,7 @@ console.log(onClose);
               set={set}
               ticketNoRef={ticketNoRef}
               onSearch={handleSearch}
+              airlineCodes={airlineCodes}
               onTicketNoLeave={() => autoLoad(form.lkpTktType, form.txtTktSLNo)}
               airlineIdOptions={airlineIdOptions}
               airlineNameOptions={airlineNameOptions}
@@ -2682,6 +2765,7 @@ console.log(onClose);
                 onCnjChange={handleCnjChange}
                 merchantOptions={merchantOptions}
                 gdsOptions={gdsOptions}
+                airlineCodes={airlineCodes}
               />
               <TicketAmountsPanel
                 form={form}

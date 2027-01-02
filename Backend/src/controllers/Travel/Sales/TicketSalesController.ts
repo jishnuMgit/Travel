@@ -512,7 +512,7 @@ export const getTicketSalesVat = async (req: Request, res: Response) => {
   }
 };
 
-// GET /api/ticket-sales/ticket/:PstrCoID/:PstrYear/:lkpTktType/:txtTktSLNo?lkpBranch=JD&txtSuffix=2  (no txtSuffix = the first Sl. No. saved)
+// GET /api/ticket-sales/ticket/:PstrCoID/:PstrYear/:lkpTktType/:txtTktSLNo?lkpBranch=JD&txtSlNo=2  (no txtSuffix = the first Sl. No. saved)
 // Load a saved ticket (the ticket and its customer line) into the Ticket Sales screen: the keys of the answer are the
 // element ids of the form. The ticket is searched in the branch of the screen first, else in the branch it was saved in.
 export const loadTicketSales = async (req: Request, res: Response) => {
@@ -525,7 +525,7 @@ export const loadTicketSales = async (req: Request, res: Response) => {
       lkpTktType: param(req.params.lkpTktType),
       txtTktSLNo: param(req.params.txtTktSLNo),
       lkpBranch: param(req.query.lkpBranch) || null,
-      txtSuffix: param(req.query.txtSuffix) || null,
+      txtSlNo: param(req.query.txtSlNo) || null,
     });
 
     if (!ticket) {
@@ -639,7 +639,7 @@ export const deleteTicketSales = async (req: AuthenticatedRequest, res: Response
       lkpTktType: param(req.params.lkpTktType),
       txtTktSLNo: param(req.params.txtTktSLNo),
       lkpBranch: param(req.query.lkpBranch) || null,
-      txtSuffix: param(req.query.txtSuffix) || null,
+      txtSlNo: param(req.query.txtSlNo) || null,
       },
       PstrUserID,
       param(req.query.dtpServerDate) || undefined, // the server date the page got from /datetime/server-date (checked by the service)
@@ -663,9 +663,9 @@ export const deleteTicketSales = async (req: AuthenticatedRequest, res: Response
 // One file of the Customer Attach popup of a ticket (to view / download it).
 export const getTicketSalesCustomerAttachFile = async (req: Request, res: Response) => {
   const param = (value: unknown) => (typeof value === "string" ? value.trim() : "");
-  const txtSlNo = Number(req.params.txtSlNo);
+  const txtLineNo = Number(req.params.txtLineNo);
 
-  if (!Number.isInteger(txtSlNo) || txtSlNo < 1) {
+  if (!Number.isInteger(txtLineNo) || txtLineNo < 1) {
     res.status(400).json({ success: false, message: "Line is not valid" });
     return;
   }
@@ -678,9 +678,9 @@ export const getTicketSalesCustomerAttachFile = async (req: Request, res: Respon
         lkpBranch: param(req.params.lkpBranch),
         lkpTktType: param(req.params.lkpTktType),
         txtTktSLNo: param(req.params.txtTktSLNo),
-        txtSuffix: Number(req.params.txtSuffix) || 1,
+        txtSlNo: Number(req.params.txtSlNo) || 1,
       },
-      txtSlNo,
+      txtLineNo,
     );
     if (!file) {
       res.status(404).json({ success: false, message: "Attachment not found." });
@@ -716,7 +716,7 @@ export const saveTicketSalesCustomerAttach = async (req: AuthenticatedRequest, r
         lkpBranch: param(req.params.lkpBranch),
         lkpTktType: param(req.params.lkpTktType),
         txtTktSLNo: param(req.params.txtTktSLNo),
-        txtSuffix: Number(req.params.txtSuffix) || 1,
+        txtSlNo: Number(req.params.txtSlNo) || 1,
       },
       req.body?.customerAttachRows,
       PstrUserID,
@@ -753,9 +753,9 @@ export const deleteTicketSalesCustomerAttachLine = async (req: AuthenticatedRequ
         lkpBranch: param(req.params.lkpBranch),
         lkpTktType: param(req.params.lkpTktType),
         txtTktSLNo: param(req.params.txtTktSLNo),
-        txtSuffix: Number(req.params.txtSuffix) || 1,
+        txtSlNo: Number(req.params.txtSlNo) || 1,
       },
-      Number(req.params.txtSlNo),
+      Number(req.params.txtLineNo),
       PstrUserID,
       param(req.query.dtpServerDate) || undefined,
     );
@@ -775,9 +775,9 @@ export const deleteTicketSalesCustomerAttachLine = async (req: AuthenticatedRequ
 // One file of the Supplier Attach popup of a ticket (to view / download it).
 export const getTicketSalesSupplierAttachFile = async (req: Request, res: Response) => {
   const param = (value: unknown) => (typeof value === "string" ? value.trim() : "");
-  const txtSlNo = Number(req.params.txtSlNo);
+  const txtLineNo = Number(req.params.txtLineNo);
 
-  if (!Number.isInteger(txtSlNo) || txtSlNo < 1) {
+  if (!Number.isInteger(txtLineNo) || txtLineNo < 1) {
     res.status(400).json({ success: false, message: "Line is not valid" });
     return;
   }
@@ -790,9 +790,9 @@ export const getTicketSalesSupplierAttachFile = async (req: Request, res: Respon
         lkpBranch: param(req.params.lkpBranch),
         lkpTktType: param(req.params.lkpTktType),
         txtTktSLNo: param(req.params.txtTktSLNo),
-        txtSuffix: Number(req.params.txtSuffix) || 1,
+        txtSlNo: Number(req.params.txtSlNo) || 1,
       },
-      txtSlNo,
+      txtLineNo,
     );
     if (!file) {
       res.status(404).json({ success: false, message: "Attachment not found." });
@@ -828,7 +828,7 @@ export const saveTicketSalesSupplierAttach = async (req: AuthenticatedRequest, r
         lkpBranch: param(req.params.lkpBranch),
         lkpTktType: param(req.params.lkpTktType),
         txtTktSLNo: param(req.params.txtTktSLNo),
-        txtSuffix: Number(req.params.txtSuffix) || 1,
+        txtSlNo: Number(req.params.txtSlNo) || 1,
       },
       req.body?.supplierAttachRows,
       PstrUserID,
@@ -865,9 +865,9 @@ export const deleteTicketSalesSupplierAttachLine = async (req: AuthenticatedRequ
         lkpBranch: param(req.params.lkpBranch),
         lkpTktType: param(req.params.lkpTktType),
         txtTktSLNo: param(req.params.txtTktSLNo),
-        txtSuffix: Number(req.params.txtSuffix) || 1,
+        txtSlNo: Number(req.params.txtSlNo) || 1,
       },
-      Number(req.params.txtSlNo),
+      Number(req.params.txtLineNo),
       PstrUserID,
       param(req.query.dtpServerDate) || undefined,
     );
@@ -902,7 +902,7 @@ export const deleteTicketSalesCnjRow = async (req: AuthenticatedRequest, res: Re
         lkpTktType: param(req.params.lkpTktType),
         txtTktSLNo: param(req.params.txtTktSLNo),
         lkpBranch: param(req.query.lkpBranch) || null,
-        txtSuffix: param(req.query.txtSuffix) || null,
+        txtSlNo: param(req.query.txtSlNo) || null,
       },
       param(req.params.txtCnjTktSlNo),
       PstrUserID,
