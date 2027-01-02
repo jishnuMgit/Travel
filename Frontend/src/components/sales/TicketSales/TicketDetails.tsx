@@ -103,9 +103,9 @@ type FormState = {
   lkpBranch: string | null;
   lkpIATA: string | null;
 
-  dtpDate: string;
-  dtpBSPDate: string;
-  dtpFlightDate: string;
+  dtpRepDate: string;
+  dtpIssueDate: string;
+  dtpCheckIn: string;
   lkpDI: string | null;
   lkpVoid: string | null;
 
@@ -125,7 +125,7 @@ type FormState = {
   txtEmail: string;
   txtPaxNameId: string;
   lkpTrip: string | null;
-  dtpReturnDate: string;
+  dtpCheckOut: string;
   txtTourCode: string;
 
   txtRoute: string;
@@ -248,9 +248,9 @@ const initialForm = (): FormState => ({
   lkpBranch: null,
   lkpIATA: null,
 
-  dtpDate: TODAY,
-  dtpBSPDate: "",
-  dtpFlightDate: "",
+  dtpRepDate: TODAY,
+  dtpIssueDate: "",
+  dtpCheckIn: "",
   lkpDI: "I",
   lkpVoid: "No",
 
@@ -270,7 +270,7 @@ const initialForm = (): FormState => ({
   txtEmail: "",
   txtPaxNameId: "",
   lkpTrip: null,
-  dtpReturnDate: "",
+  dtpCheckOut: "",
   txtTourCode: "",
 
   txtRoute: "",
@@ -282,7 +282,7 @@ const initialForm = (): FormState => ({
   lkpCCType: "NA",
   txtCarrierCode: "",
   txtFareBasis: "",
-  lkpMerchant: "NA",
+  lkpMerchant: null,
   txtFopCash: "0.00",
   txtFopCc: "0.00",
   txtFopEp: "0.00",
@@ -311,10 +311,10 @@ const formFromTicket = (t: LoadedTicket, tktName: string): Partial<FormState> =>
   lkpBranch: orNull(t.lkpBranch),
   lkpIATA: orNull(t.lkpIATA),
 
-  dtpDate: t.dtpDate,
-  dtpBSPDate: t.dtpBSPDate,
-  dtpFlightDate: t.dtpFlightDate,
-  dtpReturnDate: t.dtpReturnDate,
+  dtpRepDate: t.dtpRepDate,
+  dtpIssueDate: t.dtpIssueDate,
+  dtpCheckIn: t.dtpCheckIn,
+  dtpCheckOut: t.dtpCheckOut,
   txtPNRNo: t.txtPNRNo,
   lkpDI: orNull(t.lkpDI),
   lkpSupplier: orNull(t.lkpSupplier),
@@ -783,20 +783,20 @@ const TicketDetailsFields: React.FC<
     <Field label="Rep.Date :" labelClassName={LA} className="min-w-0 lg:col-span-2 mb-2">
       <div className="w-35 min-w-0">
         <AppDatePicker
-        id="dtpDate"
+        id="dtpRepDate"
         label="Date"
-        value={form.dtpDate}
-        onChange={(v) => set("dtpDate", v)}
+        value={form.dtpRepDate}
+        onChange={(v) => set("dtpRepDate", v)}
       />
       </div>
     </Field>
     <Field label="Issue Date :" labelClassName={LDATE} className="min-w-0 lg:col-span-2 mb-2">
       <div className="w-[112px] shrink-0">
         <AppDatePicker
-        id="dtpBSPDate"
+        id="dtpIssueDate"
         label="BSP Date"
-        value={form.dtpBSPDate}
-        onChange={(v) => set("dtpBSPDate", v)}
+        value={form.dtpIssueDate}
+        onChange={(v) => set("dtpIssueDate", v)}
       />
       </div>
     </Field>
@@ -804,20 +804,20 @@ const TicketDetailsFields: React.FC<
     <Field label="Flight Date :" labelClassName={LDATE} className="min-w-0 lg:col-span-2 mb-2">
       <div className="w-[112px] shrink-0">
         <AppDatePicker
-        id="dtpFlightDate"
+        id="dtpCheckIn"
         label="Flight Date"
-        value={form.dtpFlightDate}
-        onChange={(v) => set("dtpFlightDate", v)}
+        value={form.dtpCheckIn}
+        onChange={(v) => set("dtpCheckIn", v)}
       />
       </div>
     </Field>
     <Field label="Return Date :" labelClassName={LDATE} className="min-w-0 lg:col-span-2 mb-2 ml-4.5">
       <div className="w-[112px] shrink-0">
         <AppDatePicker
-       id="dtpReturnDate"
+       id="dtpCheckOut"
         label="Return Date"
-        value={form.dtpReturnDate}
-        onChange={(v) => set("dtpReturnDate", v)}
+        value={form.dtpCheckOut}
+        onChange={(v) => set("dtpCheckOut", v)}
       />
       </div>
     </Field>
@@ -1073,8 +1073,8 @@ const TicketDetailsFields: React.FC<
           set("lkpTrip", v);
           // the Return Date can always be selected; a Round Trip needs it when the form is saved (the cursor goes to it),
           // One Way has none: it is cleared here and saved as null
-          if (v === "RT") setTimeout(() => document.getElementById("dtpReturnDate")?.focus(), 0);
-          else set("dtpReturnDate", "");
+          if (v === "RT") setTimeout(() => document.getElementById("dtpCheckOut")?.focus(), 0);
+          else set("dtpCheckOut", "");
         }}
         isSearchable
       />
@@ -1986,7 +1986,7 @@ console.log(onClose);
 
     getTicketSalesVat(PstrCoID, {
       lkpDI: vatDorI,
-      dtpDate: form.dtpDate,
+      dtpRepDate: form.dtpRepDate,
       lkpAirlineNo: form.lkpAirlineNo ?? "",
     })
       .then((data) => {
@@ -2001,7 +2001,7 @@ console.log(onClose);
     return () => {
       cancelled = true;
     };
-  }, [vatDorI, form.dtpDate, form.lkpAirlineNo]);
+  }, [vatDorI, form.dtpRepDate, form.lkpAirlineNo]);
 
   const computed = calcAmounts(form, vat);
 
@@ -2056,9 +2056,9 @@ console.log(onClose);
       airline: form.lkpAirlineNo,
       branch: form.lkpBranch,
       iata: form.lkpIATA,
-      date: form.dtpDate,
-      bspDate: form.dtpBSPDate,
-      flightDate: form.dtpFlightDate,
+      date: form.dtpRepDate,
+      bspDate: form.dtpIssueDate,
+      flightDate: form.dtpCheckIn,
       di: form.lkpDI,
       isVoid: form.lkpVoid === "Yes",
       supplier: form.lkpSupplier,
@@ -2068,7 +2068,7 @@ console.log(onClose);
       email: form.txtEmail,
       staff: form.lkpStaffID,
       trip: form.lkpTrip,
-      returnDate: form.dtpReturnDate,
+      returnDate: form.dtpCheckOut,
       route: form.txtRoute,
       destination: form.txtDestination,
       gds: form.lkpGDS,
@@ -2159,7 +2159,7 @@ console.log(onClose);
       });
       setCustomerAttach(entriesAfterSave(next)); // saved lines now
       setCustomerAttachTouched(false);
-      notify.success("Ticket Sales - Customer Attach saved successfully");
+      notify.success("Saved successfully", "Ticket Sales - Cust. Attach");
       return true;
     } catch (err) {
       notify.error(err instanceof Error ? err.message : "The files could not be saved");
@@ -2182,7 +2182,7 @@ console.log(onClose);
         txtSlNo,
         dtpServerDate: (await tryGetServerDate()) || null,
       });
-      notify.success(deleteSuccessMessage("Ticket Sales - Customer Attach")); // the common message of a delete
+      notify.success(deleteSuccessMessage(), "Ticket Sales - Cust. Attach"); // the common message of a delete
     }
     setCustomerAttach((previous) => previous.filter((e) => e.txtSlNo !== txtSlNo));
   };
@@ -2248,7 +2248,7 @@ console.log(onClose);
       });
       setSupplierAttach(supplierEntriesAfterSave(next)); // saved lines now
       setSupplierAttachTouched(false);
-      notify.success("Ticket Sales - Supplier Attach saved successfully");
+      notify.success("Saved successfully", "Ticket Sales - Supp. Attach");
       return true;
     } catch (err) {
       notify.error(err instanceof Error ? err.message : "The files could not be saved");
@@ -2271,7 +2271,7 @@ console.log(onClose);
         txtSlNo,
         dtpServerDate: (await tryGetServerDate()) || null,
       });
-      notify.success(deleteSuccessMessage("Ticket Sales - Supplier Attach")); // the common message of a delete
+      notify.success(deleteSuccessMessage(), "Ticket Sales - Supp. Attach"); // the common message of a delete
     }
     setSupplierAttach((previous) => previous.filter((e) => e.txtSlNo !== txtSlNo));
   };
@@ -2310,10 +2310,10 @@ console.log(onClose);
         lkpAirlineNo: form.lkpAirlineNo,
         lkpBranch: form.lkpBranch,
         lkpIATA: form.lkpIATA,
-        dtpDate: form.dtpDate,
-        dtpBSPDate: form.dtpBSPDate,
-        dtpFlightDate: form.dtpFlightDate,
-        dtpReturnDate: form.lkpTrip === "RT" ? form.dtpReturnDate : "", // only a Round Trip has a Return Date: One Way saves it as null
+        dtpRepDate: form.dtpRepDate,
+        dtpIssueDate: form.dtpIssueDate,
+        dtpCheckIn: form.dtpCheckIn,
+        dtpCheckOut: form.lkpTrip === "RT" ? form.dtpCheckOut : "", // only a Round Trip has a Return Date: One Way saves it as null
         txtPNRNo: form.txtPNRNo,
         lkpDI: form.lkpDI,
         lkpSupplier: form.lkpSupplier,
@@ -2494,7 +2494,7 @@ console.log(onClose);
       txtCnjTktSlNo: row.txtCnjTktSlNo.trim(),
       dtpServerDate: (await tryGetServerDate()) || null,
     });
-    notify.success(deleteSuccessMessage("Ticket Sales-Conjunction"));
+    notify.success(deleteSuccessMessage(), "Ticket Sales - CNJ");
   };
 
   const closeCnj = () => {

@@ -349,10 +349,10 @@ export type LoadedTicket = {
   lkpAirlineNo: string;
   lkpBranch: string;
   lkpIATA: string;
-  dtpDate: string;
-  dtpBSPDate: string;
-  dtpFlightDate: string;
-  dtpReturnDate: string;
+  dtpRepDate: string;
+  dtpIssueDate: string;
+  dtpCheckIn: string;
+  dtpCheckOut: string;
   txtPNRNo: string;
   lkpDI: string;
   lkpSupplier: string;
@@ -473,7 +473,7 @@ export type TicketSalesVat = {
 
 export const getTicketSalesVat = (
   PstrCoID: string,
-  params: { lkpDI: string; dtpDate: string; lkpAirlineNo: string },
+  params: { lkpDI: string; dtpRepDate: string; lkpAirlineNo: string },
 ) =>
   request<TicketSalesVat>(
     `/ticket-sales/vat/${encode(PstrCoID)}?${new URLSearchParams(params).toString()}`,

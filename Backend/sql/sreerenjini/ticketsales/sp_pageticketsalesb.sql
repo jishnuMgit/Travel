@@ -36,7 +36,7 @@ CREATE OR REPLACE PROCEDURE dbo.sp_pageticketsalesb
     IN    p_txtsuffix           varchar(2)    DEFAULT '1',
     IN    p_txtrevno          smallint      DEFAULT 0,
     IN    p_lkpbranch         varchar(3)    DEFAULT NULL,
-    IN    p_dtpdate           date          DEFAULT NULL,
+    IN    p_dtprepdate           date          DEFAULT NULL,
     IN    p_lkplinecustomer   varchar(12)   DEFAULT NULL,
     IN    p_lkplinedivision   varchar(4)    DEFAULT NULL,
     IN    p_txtlinebtype      varchar(3)    DEFAULT NULL,
@@ -120,12 +120,12 @@ BEGIN
         END IF;
 
         INSERT INTO dbo.tblticketsalesb
-               (fcoid, fyear, ftickettypeid, fticketslno, fsuffix, frevno, fslno, fbrid, fservicetypeid, fservicetypegroupid, fdate,
+               (fcoid, fyear, ftickettypeid, fticketslno, fsuffix, frevno, fslno, fbrid, fservicetypeid, fservicetypegroupid, frepdate,
                 fcustomerid, fdivid, fbusinesstypeid, ftotfare, ftaxamt, fagencycharge, fvatamt, fscvatamt,
                 fbillingamt, fvatper, fh_agencycharge, fh_scvatamt, fmf, fmfwovat, fmfvatamt, fservicechargetype,
                 fservicechargeper, frefno, frefno2, frefno3, frefno4, fcuserid, fcuserdate)
         VALUES (p_pstrcoid, p_pstryear, p_lkptkttype, p_txttktslno, COALESCE(p_txtsuffix, '1'), p_txtrevno, COALESCE(p_txtslno, 1), p_lkpbranch,
-                v_type, COALESCE(v_group, 'TKT'), p_dtpdate, BTRIM(p_lkplinecustomer), NULLIF(BTRIM(p_lkplinedivision), ''),
+                v_type, COALESCE(v_group, 'TKT'), p_dtprepdate, BTRIM(p_lkplinecustomer), NULLIF(BTRIM(p_lkplinedivision), ''),
                 NULLIF(BTRIM(p_txtlinebtype), ''), p_txtlinefare, p_txtlinetax, p_txtlineschg, p_txtlinevatamt,
                 p_txtlineschgv, p_txtlineinvamt, p_txtlinevatper, p_txtlinehcharge, p_txtlinehscvatamt, p_txtlinemf,
                 p_txtlinemfwovat, p_txtlinemfvatamt, NULLIF(BTRIM(p_txtlineschgtype), ''), p_txtlineschgper,
@@ -158,7 +158,7 @@ BEGIN
         UPDATE dbo.tblticketsalesb
            SET fservicetypeid      = v_type,
                fservicetypegroupid = COALESCE(v_group, 'TKT'),
-               fdate               = p_dtpdate,
+               frepdate            = p_dtprepdate,
                fcustomerid         = BTRIM(p_lkplinecustomer),
                fdivid              = NULLIF(BTRIM(p_lkplinedivision), ''),
                fbusinesstypeid     = NULLIF(BTRIM(p_txtlinebtype), ''),

@@ -82,10 +82,10 @@ type TicketSalesValues = {
   txtSuffix?: number;
   lkpAirlineNo?: string | null;
   lkpIATA?: string | null;
-  dtpDate?: string | null;
-  dtpBSPDate?: string | null;
-  dtpFlightDate?: string | null;
-  dtpReturnDate?: string | null;
+  dtpRepDate?: string | null;
+  dtpIssueDate?: string | null;
+  dtpCheckIn?: string | null;
+  dtpCheckOut?: string | null;
   txtPNRNo?: string | null;
   lkpDI?: string | null;
   lkpSupplier?: string | null;
@@ -136,7 +136,7 @@ type TicketSalesValues = {
 // the values of the customer line (sp_pageticketsalesb): the grid columns in the order of the screen, then Ref. 1-4
 type TicketSalesBValues = {
   txtSlNo?: number; // the customer line of the ticket (1, 2, 3 ... in the order of the grid)
-  dtpDate?: string | null;
+  dtpRepDate?: string | null;
   lkpLineCustomer?: string | null;
   lkpLineDivision?: string | null;
   txtLineBType?: string | null;
@@ -188,10 +188,10 @@ async function callSpTicketSalesPage(
       p_lkpairlineno       => $8::varchar,
       p_lkpbranch          => $9::varchar,
       p_lkpiata            => $10::varchar,
-      p_dtpdate            => $11::date,
-      p_dtpbspdate         => $12::date,
-      p_dtpflightdate      => $13::date,
-      p_dtpreturndate      => $14::date,
+      p_dtprepdate            => $11::date,
+      p_dtpissuedate         => $12::date,
+      p_dtpcheckin      => $13::date,
+      p_dtpcheckout      => $14::date,
       p_txtpnrno           => $15::varchar,
       p_lkpdi              => $16::varchar,
       p_lkpsupplier        => $17::varchar,
@@ -253,10 +253,10 @@ async function callSpTicketSalesPage(
       p.lkpAirlineNo ?? null,
       p.lkpBranch ?? null,
       p.lkpIATA ?? null,
-      p.dtpDate ?? null,
-      p.dtpBSPDate ?? null,
-      p.dtpFlightDate ?? null,
-      p.dtpReturnDate ?? null,
+      p.dtpRepDate ?? null,
+      p.dtpIssueDate ?? null,
+      p.dtpCheckIn ?? null,
+      p.dtpCheckOut ?? null,
       p.txtPNRNo ?? null,
       p.lkpDI ?? null,
       p.lkpSupplier ?? null,
@@ -324,7 +324,7 @@ async function callSpTicketSalesBPage(
       p_txttktslno       => $5::varchar,
       p_txtrevno         => $6::smallint,
       p_lkpbranch        => $7::varchar,
-      p_dtpdate          => $8::date,
+      p_dtprepdate          => $8::date,
       p_lkplinecustomer  => $9::varchar,
       p_lkplinedivision  => $10::varchar,
       p_txtlinebtype     => $11::varchar,
@@ -361,7 +361,7 @@ async function callSpTicketSalesBPage(
       p.txtTktSLNo ?? null,
       p.txtRevNo ?? 0,
       p.lkpBranch ?? null,
-      p.dtpDate ?? null,
+      p.dtpRepDate ?? null,
       p.lkpLineCustomer ?? null,
       p.lkpLineDivision ?? null,
       p.txtLineBType ?? null,
@@ -536,7 +536,7 @@ const cleanTicketSales = (payload: SaveTicketSalesPayload) => {
   const filled = lines.filter((line) => text(line.lkpLineCustomer) !== "");
   if (filled.length === 0) throw new ApiError(400, "Please select 'Customer'");
 
-  const dtpDate = dateOrNull(payload.dtpDate, "Date");
+  const dtpRepDate = dateOrNull(payload.dtpRepDate, "Date");
 
   // the ticket key, the same in both procedures
   const key: TicketSalesKey = {
@@ -559,10 +559,10 @@ const cleanTicketSales = (payload: SaveTicketSalesPayload) => {
     txtSuffix,
     lkpAirlineNo: textOrNull(payload.lkpAirlineNo, 3, "Airline"),
     lkpIATA: textOrNull(payload.lkpIATA, 8, "IATA"),
-    dtpDate,
-    dtpBSPDate: dateOrNull(payload.dtpBSPDate, "BSP Date"),
-    dtpFlightDate: dateOrNull(payload.dtpFlightDate, "Flight Date"),
-    dtpReturnDate: dateOrNull(payload.dtpReturnDate, "Return Date"),
+    dtpRepDate,
+    dtpIssueDate: dateOrNull(payload.dtpIssueDate, "BSP Date"),
+    dtpCheckIn: dateOrNull(payload.dtpCheckIn, "Flight Date"),
+    dtpCheckOut: dateOrNull(payload.dtpCheckOut, "Return Date"),
     txtPNRNo: textOrNull(payload.txtPNRNo, 10, "PNR"),
     lkpDI: textOrNull(payload.lkpDI, 1, "D/I"),
     lkpSupplier: textOrNull(payload.lkpSupplier, 12, "Supplier"),
@@ -612,7 +612,7 @@ const cleanTicketSales = (payload: SaveTicketSalesPayload) => {
 
   const customerLines: TicketSalesBValues[] = filled.map((line, index): TicketSalesBValues => ({
     txtSlNo: index + 1,
-    dtpDate,
+    dtpRepDate,
     lkpLineCustomer: textOrNull(line.lkpLineCustomer, 12, "Customer"),
     lkpLineDivision: textOrNull(line.lkpLineDivision, 4, "Division"),
     txtLineBType: textOrNull(line.txtLineBType, 3, "B.Type"),
@@ -896,10 +896,10 @@ const mapTicketRow = (r: Bag) => ({
   lkpAirlineNo: toText(r.fairlineno),
   lkpBranch: toText(r.fbrid),
   lkpIATA: toText(r.fiatacode),
-  dtpDate: toScreenDate(r.fdate),
-  dtpBSPDate: toScreenDate(r.fbspdate),
-  dtpFlightDate: toScreenDate(r.ftraveldate),
-  dtpReturnDate: toScreenDate(r.freturndate),
+  dtpRepDate: toScreenDate(r.frepdate),
+  dtpIssueDate: toScreenDate(r.fissuedate),
+  dtpCheckIn: toScreenDate(r.fcheckin),
+  dtpCheckOut: toScreenDate(r.fcheckout),
   txtPNRNo: toText(r.fpnr),
   lkpDI: toText(r.fdi),
   lkpSupplier: toText(r.fsupplierid),
@@ -1192,7 +1192,7 @@ const AUDIT_SCREEN = "Ticket Sales";
 // the labels of the screen, by element id
 const AUDIT_LABELS: Record<string, string> = {
   lkpTktType: "Ticket Type", txtTktSLNo: "Ticket No.", txtSuffix: "Sl. No.", lkpAirlineNo: "Airline No.", lkpBranch: "Branch",
-  lkpIATA: "IATA", dtpDate: "Date", dtpBSPDate: "BSP Date", dtpFlightDate: "Flight Date", dtpReturnDate: "Return Date",
+  lkpIATA: "IATA", dtpRepDate: "Date", dtpIssueDate: "BSP Date", dtpCheckIn: "Flight Date", dtpCheckOut: "Return Date",
   txtPNRNo: "PNR No.", lkpDI: "D/I", lkpSupplier: "Supplier", lkpPaySupplierID: "Sup. Payment", txtPaxName: "Pax Name",
   lkpStaffID: "Staff", txtBookingGDSLogin: "Booking GDS Login", lkpPaxType: "Pax Type", txtPaxNameId: "Pax ID", lkpVoid: "Void",
   lkpService: "Service Type", txtSalesGDSLogin: "Sales GDS Login", txtMobile: "Mobile", txtEmail: "E-mail", lkpTrip: "Trip",
@@ -1215,7 +1215,7 @@ const AUDIT_LABELS: Record<string, string> = {
 
 // what a save / delete note lists (the main boxes), in the order of the screen
 const AUDIT_SUMMARY_KEYS = [
-  "lkpTktType", "txtTktSLNo", "txtSuffix", "lkpBranch", "lkpAirlineNo", "dtpDate", "lkpSupplier", "txtPaxName", "lkpDI",
+  "lkpTktType", "txtTktSLNo", "txtSuffix", "lkpBranch", "lkpAirlineNo", "dtpRepDate", "lkpSupplier", "txtPaxName", "lkpDI",
   "txtGFare", "txtSFare", "txtTax", "txtK7", "txtSupplierAmt", "lkpLineCustomer", "txtLineInvAmt",
 ];
 
@@ -1637,14 +1637,14 @@ export const fetchTicketSalesVatWith = async (
   db: Db,
   PstrCoID: string,
   lkpDI: unknown,
-  dtpDate: unknown,
+  dtpRepDate: unknown,
   lkpAirlineNo: unknown,
 ): Promise<TicketSalesVat> => {
   const coId = text(PstrCoID);
   if (!coId) throw new ApiError(400, "Company not found");
   if (coId.length > 3) throw new ApiError(400, "Company can be 3 characters at most");
 
-  const dtpDateIso = dateOrNull(dtpDate, "Date");
+  const dtpDateIso = dateOrNull(dtpRepDate, "Date");
   const airlineNo = textOrNull(lkpAirlineNo, 3, "Airline");
   const dorI = text(lkpDI) === "D" ? "D" : "I";
 
@@ -1666,6 +1666,6 @@ export const fetchTicketSalesVatWith = async (
 export const fetchTicketSalesVat = (
   PstrCoID: string,
   lkpDI: unknown,
-  dtpDate: unknown,
+  dtpRepDate: unknown,
   lkpAirlineNo: unknown,
-) => fetchTicketSalesVatWith(pool, PstrCoID, lkpDI, dtpDate, lkpAirlineNo);
+) => fetchTicketSalesVatWith(pool, PstrCoID, lkpDI, dtpRepDate, lkpAirlineNo);

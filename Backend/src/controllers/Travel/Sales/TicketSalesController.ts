@@ -484,7 +484,7 @@ export const saveTicketSales = async (
 };
 
 /* ---------------------------------------------------------------------
-   GET /api/ticket-sales/vat/:PstrCoID?lkpDI=&dtpDate=&lkpAirlineNo=
+   GET /api/ticket-sales/vat/:PstrCoID?lkpDI=&dtpRepDate=&lkpAirlineNo=
    The VAT percentages of the fares panel: dbo.getvatper, dbo.getcommvatper and
    dbo.getvatoncommission.
    --------------------------------------------------------------------- */
@@ -497,7 +497,7 @@ export const getTicketSalesVat = async (req: Request, res: Response) => {
     const vat = await fetchTicketSalesVat(
       PstrCoID,
       queryText(req.query.lkpDI),
-      queryText(req.query.dtpDate),
+      queryText(req.query.dtpRepDate),
       queryText(req.query.lkpAirlineNo),
     );
     res.status(200).json(vat);
