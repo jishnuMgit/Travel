@@ -1440,6 +1440,7 @@ const TicketLinesPage: React.FC<TicketLinesPageProps> = ({
   };
 
   const handleAction = async (name: ActionName) => {
+    if ((name === "customerAttach" || name === "supplierAttach") && !attachEnabled) return; // Ticket Sales: a saved ticket only
     switch (name) {
       case "customerAttach":
         // the Ticket Sales screen opens its own Customer Attach popup (CustomerAttachModal); the heading names the customer
@@ -1607,16 +1608,23 @@ const TicketLinesPage: React.FC<TicketLinesPageProps> = ({
         calculated={context !== undefined}
         onTypeChange={(key, type) => updateRow(key, { txtLineBType: type })}
       />
-      <TicketLinesFields
-      page={"other"}
-        form={detail}
-        set={set}
-        profitAmt={profitAmt}
-        onAction={handleAction}
-        kbAccountOptions={context ? kbAccountOptions : undefined}
-        kbAmtDisabled={context !== undefined && !kbCustomer?.fkbaccountid}
-        attachEnabled={attachEnabled}
-      />
+      <div
+        className={
+          attachEnabled
+            ? "contents"
+            : "contents [&_#btnCustomerAttach]:pointer-events-none [&_#btnCustomerAttach]:opacity-50 [&_#btnSupplierAttach]:pointer-events-none [&_#btnSupplierAttach]:opacity-50"
+        }
+      >
+        <TicketLinesFields
+          page={"other"}
+          form={detail}
+          set={set}
+          profitAmt={profitAmt}
+          onAction={handleAction}
+          kbAccountOptions={context ? kbAccountOptions : undefined}
+          kbAmtDisabled={context !== undefined && !kbCustomer?.fkbaccountid}
+        />
+      </div>
       <TicketLinesActions
         onAction={handleAction}
         enabled={enabled}

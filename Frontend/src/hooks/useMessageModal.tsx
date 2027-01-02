@@ -5,6 +5,7 @@ interface QueuedMessage {
   id: number;
   type: MessageType;
   message: ReactNode;
+  title?: string; // a title of this message only (else the hook's title)
 }
 
 /* A message window instead of a toast (a port of STOCK's hook):
@@ -16,10 +17,10 @@ export const useMessageModal = (title?: string) => {
   const [queue, setQueue] = useState<QueuedMessage[]>([]);
   const idRef = useRef(0);
 
-  const push = useCallback((type: MessageType, message: ReactNode) => {
+  const push = useCallback((type: MessageType, message: ReactNode, title?: string) => {
     idRef.current += 1;
     const id = idRef.current;
-    setQueue((current) => [...current, { id, type, message }]);
+    setQueue((current) => [...current, { id, type, message, title }]);
   }, []);
 
   const close = useCallback(() => setQueue((current) => current.slice(1)), []);
@@ -27,10 +28,10 @@ export const useMessageModal = (title?: string) => {
   // the same method names as react-toastify (warn -> warning), and a stable reference
   const notify = useMemo(
     () => ({
-      success: (m: ReactNode) => push("success", m),
-      error: (m: ReactNode) => push("error", m),
-      warning: (m: ReactNode) => push("warning", m),
-      info: (m: ReactNode) => push("info", m),
+      success: (m: ReactNode, t?: string) => push("success", m, t),
+      error: (m: ReactNode, t?: string) => push("error", m, t),
+      warning: (m: ReactNode, t?: string) => push("warning", m, t),
+      info: (m: ReactNode, t?: string) => push("info", m, t),
     }),
     [push],
   );
@@ -42,7 +43,7 @@ export const useMessageModal = (title?: string) => {
       key={current?.id}
       open={!!current}
       type={current?.type}
-      title={title}
+      title={current?.title ?? title}
       message={current?.message ?? ""}
       onClose={close}
     />
