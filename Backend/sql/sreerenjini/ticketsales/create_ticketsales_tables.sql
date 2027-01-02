@@ -24,9 +24,8 @@ CREATE TABLE dbo.tblticketsales (
     fiatacode             character varying(8),
     fairlineno            character varying(3),
     fticketno             character varying(18),
-    fdate                 timestamp without time zone,
-    fbspdate              timestamp without time zone,
-    ftraveldate           timestamp without time zone,
+    frepdate              timestamp without time zone,
+    fissuedate            timestamp without time zone,
     fpnr                  character varying(10),
     fsupplierid           character varying(12),
     fvoid                 boolean DEFAULT false,
@@ -118,7 +117,6 @@ CREATE TABLE dbo.tblticketsales (
     fsupplieramtlcvat     numeric(18,2) DEFAULT 0,
     fnationalityid        character varying(4),
     fpaysupplierid        character varying(12),
-    freturndate           timestamp without time zone,
     fiqamano              character varying(20),
     fempno                character varying(20),
     fcoamexcard           boolean DEFAULT false,
@@ -169,7 +167,7 @@ CREATE TABLE dbo.tblticketsalesb (
     fservicetypeid        varchar(4),
     fservicetypegroupid   character varying(4) NOT NULL,
     fticketno             character varying(18),
-    fdate                 timestamp without time zone,
+    frepdate              timestamp without time zone,
     fcustomerid           character varying(12),
     fdivid                character varying(4),
     fbusinesstypeid       character varying(3),
@@ -246,7 +244,7 @@ CREATE TABLE dbo.tblticketsalescnj (
     ffileseqno            character varying(9),
     ftransid              character varying(20),
     fmergetoinvslno       smallint,
-    CONSTRAINT pk_tblticketsalescnj PRIMARY KEY (fcoid, fyear, fbrid, ftickettypeid, ftktslno, fsuffix, frevno)
+    CONSTRAINT pk_tblticketsalescnj PRIMARY KEY (fcoid, fyear, fbrid, ftickettypeid, ftktslno, fsuffix, frevno, fcnjtktslno)
 );
 
 -- verify before committing: three tables, and fservicetypeid sits just before fservicetypegroupid

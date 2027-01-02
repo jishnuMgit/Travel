@@ -134,33 +134,33 @@ export const validateTicketHeader = (i: HeaderInput): HeaderResult => {
 
   // ---- dates
   const date = parseDate(i.date);
-  if (!date) return fail("Please select 'Date'", "dtpDate");
+  if (!date) return fail("Please select 'Date'", "dtpRepDate");
   if (String(date.year) !== i.loginYear.trim()) {
-    return fail("'Login Year' should be same as 'Transaction Year'", "dtpDate");
+    return fail("'Login Year' should be same as 'Transaction Year'", "dtpRepDate");
   }
 
   const bspDate = parseDate(i.bspDate);
-  if (!bspDate) return fail("Please select 'BSP Date'", "dtpBSPDate");
+  if (!bspDate) return fail("Please select 'BSP Date'", "dtpIssueDate");
   if (String(bspDate.year) !== i.loginYear.trim()) {
-    return fail("'Login Year' should be same as 'BSP Year'", "dtpBSPDate");
+    return fail("'Login Year' should be same as 'BSP Year'", "dtpIssueDate");
   }
   if (date.month !== bspDate.month) {
-    return fail("'Date' & 'BSP Date' should be in same month", "dtpBSPDate");
+    return fail("'Date' & 'BSP Date' should be in same month", "dtpIssueDate");
   }
 
   const flightDate = parseDate(i.flightDate);
-  if (!flightDate) return fail("Please select 'Flight Date'", "dtpFlightDate");
+  if (!flightDate) return fail("Please select 'Flight Date'", "dtpCheckIn");
   if (dateNumber(date) > dateNumber(flightDate)) {
-    return fail("'Flight Date' should be greater than or equal to 'Date'", "dtpFlightDate");
+    return fail("'Flight Date' should be greater than or equal to 'Date'", "dtpCheckIn");
   }
 
   // a Round Trip has a Return Date
   if (i.trip === "RT") {
     const returnDate = parseDate(i.returnDate);
-    if (!returnDate) return fail("Please select 'Return Date'", "dtpReturnDate");
+    if (!returnDate) return fail("Please select 'Return Date'", "dtpCheckOut");
     // the Return Date is after the Flight Date
     if (dateNumber(returnDate) <= dateNumber(flightDate)) {
-      return fail("'Return Date' should be greater than 'Flight Date'", "dtpReturnDate");
+      return fail("'Return Date' should be greater than 'Flight Date'", "dtpCheckOut");
     }
   }
 
@@ -219,11 +219,11 @@ export const validateTicketHeader = (i: HeaderInput): HeaderResult => {
   if (!i.fop) return fail("Please Select 'FOP'", "lkpFOP");
   if (!i.ccType) return fail("Please Select 'CC Type'", "lkpCCType");
 
-  if (isCardFop(i.fop) && (i.merchant === "NA" || !i.merchant)) {
+  if (isCardFop(i.fop) && !i.merchant) {
     return fail("Please select Merchant As either Airline Or Travel Agent", "lkpMerchant");
   }
-  if (!isCardFop(i.fop) && i.merchant !== "NA" && i.merchant !== "T") {
-    return fail("Please Select Merchant As either 'Not Applicable  Or Travel Agent'", "lkpMerchant");
+  if (!isCardFop(i.fop) && i.merchant && i.merchant !== "T") {
+    return fail("Please Select Merchant As Travel Agent, or leave it empty (the FOP is not a card)", "lkpMerchant");
   }
 
   // ---- the customer lines

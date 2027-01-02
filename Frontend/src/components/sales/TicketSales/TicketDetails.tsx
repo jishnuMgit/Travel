@@ -103,9 +103,9 @@ type FormState = {
   lkpBranch: string | null;
   lkpIATA: string | null;
 
-  dtpDate: string;
-  dtpBSPDate: string;
-  dtpFlightDate: string;
+  dtpRepDate: string;
+  dtpIssueDate: string;
+  dtpCheckIn: string;
   lkpDI: string | null;
   lkpVoid: string | null;
 
@@ -125,7 +125,7 @@ type FormState = {
   txtEmail: string;
   txtPaxNameId: string;
   lkpTrip: string | null;
-  dtpReturnDate: string;
+  dtpCheckOut: string;
   txtTourCode: string;
 
   txtRoute: string;
@@ -248,9 +248,9 @@ const initialForm = (): FormState => ({
   lkpBranch: null,
   lkpIATA: null,
 
-  dtpDate: TODAY,
-  dtpBSPDate: "",
-  dtpFlightDate: "",
+  dtpRepDate: TODAY,
+  dtpIssueDate: "",
+  dtpCheckIn: "",
   lkpDI: "I",
   lkpVoid: "No",
 
@@ -270,7 +270,7 @@ const initialForm = (): FormState => ({
   txtEmail: "",
   txtPaxNameId: "",
   lkpTrip: null,
-  dtpReturnDate: "",
+  dtpCheckOut: "",
   txtTourCode: "",
 
   txtRoute: "",
@@ -282,7 +282,7 @@ const initialForm = (): FormState => ({
   lkpCCType: "NA",
   txtCarrierCode: "",
   txtFareBasis: "",
-  lkpMerchant: "NA",
+  lkpMerchant: null,
   txtFopCash: "0.00",
   txtFopCc: "0.00",
   txtFopEp: "0.00",
@@ -311,10 +311,10 @@ const formFromTicket = (t: LoadedTicket, tktName: string): Partial<FormState> =>
   lkpBranch: orNull(t.lkpBranch),
   lkpIATA: orNull(t.lkpIATA),
 
-  dtpDate: t.dtpDate,
-  dtpBSPDate: t.dtpBSPDate,
-  dtpFlightDate: t.dtpFlightDate,
-  dtpReturnDate: t.dtpReturnDate,
+  dtpRepDate: t.dtpRepDate,
+  dtpIssueDate: t.dtpIssueDate,
+  dtpCheckIn: t.dtpCheckIn,
+  dtpCheckOut: t.dtpCheckOut,
   txtPNRNo: t.txtPNRNo,
   lkpDI: orNull(t.lkpDI),
   lkpSupplier: orNull(t.lkpSupplier),
@@ -660,7 +660,7 @@ const TicketTopBar: React.FC<
           onChange={(event) => {
             if (/^\d{0,2}$/.test(event.target.value)) set("txtSuffix", event.target.value);
           }}
-          className="input-style -ml-2 w-7 min-w-[22px] shrink-0 field-sizing-content !px-1 text-center !text-[16px]"
+          className="input-style -ml-2  max-w-[20px] shrink-0 field-sizing-content !px-1  text-center !text-[16px]"
         />
       </div>
     </Field>
@@ -780,23 +780,23 @@ const TicketDetailsFields: React.FC<
     className={`${panelClass} grid grid-cols-1 items-center md:grid-cols-2 lg:grid-cols-12`}
   >
     {/* row 1: Date | BSP Date | Flight Date | Return Date | D/I */}
-    <Field label="Date :" labelClassName={LA} className="min-w-0 lg:col-span-2 mb-2">
+    <Field label="Rep.Date :" labelClassName={LA} className="min-w-0 lg:col-span-2 mb-2">
       <div className="w-35 min-w-0">
         <AppDatePicker
-        id="dtpDate"
+        id="dtpRepDate"
         label="Date"
-        value={form.dtpDate}
-        onChange={(v) => set("dtpDate", v)}
+        value={form.dtpRepDate}
+        onChange={(v) => set("dtpRepDate", v)}
       />
       </div>
     </Field>
-    <Field label="BSP Date :" labelClassName={LDATE} className="min-w-0 lg:col-span-2 mb-2">
+    <Field label="Issue Date :" labelClassName={LDATE} className="min-w-0 lg:col-span-2 mb-2">
       <div className="w-[112px] shrink-0">
         <AppDatePicker
-        id="dtpBSPDate"
+        id="dtpIssueDate"
         label="BSP Date"
-        value={form.dtpBSPDate}
-        onChange={(v) => set("dtpBSPDate", v)}
+        value={form.dtpIssueDate}
+        onChange={(v) => set("dtpIssueDate", v)}
       />
       </div>
     </Field>
@@ -804,20 +804,20 @@ const TicketDetailsFields: React.FC<
     <Field label="Flight Date :" labelClassName={LDATE} className="min-w-0 lg:col-span-2 mb-2">
       <div className="w-[112px] shrink-0">
         <AppDatePicker
-        id="dtpFlightDate"
+        id="dtpCheckIn"
         label="Flight Date"
-        value={form.dtpFlightDate}
-        onChange={(v) => set("dtpFlightDate", v)}
+        value={form.dtpCheckIn}
+        onChange={(v) => set("dtpCheckIn", v)}
       />
       </div>
     </Field>
-    <Field label="Return Date :" labelClassName={LDATE} className="min-w-0 lg:col-span-2 mb-2">
+    <Field label="Return Date :" labelClassName={LDATE} className="min-w-0 lg:col-span-2 mb-2 ml-4.5">
       <div className="w-[112px] shrink-0">
         <AppDatePicker
-       id="dtpReturnDate"
+       id="dtpCheckOut"
         label="Return Date"
-        value={form.dtpReturnDate}
-        onChange={(v) => set("dtpReturnDate", v)}
+        value={form.dtpCheckOut}
+        onChange={(v) => set("dtpCheckOut", v)}
       />
       </div>
     </Field>
@@ -1073,8 +1073,8 @@ const TicketDetailsFields: React.FC<
           set("lkpTrip", v);
           // the Return Date can always be selected; a Round Trip needs it when the form is saved (the cursor goes to it),
           // One Way has none: it is cleared here and saved as null
-          if (v === "RT") setTimeout(() => document.getElementById("dtpReturnDate")?.focus(), 0);
-          else set("dtpReturnDate", "");
+          if (v === "RT") setTimeout(() => document.getElementById("dtpCheckOut")?.focus(), 0);
+          else set("dtpCheckOut", "");
         }}
         isSearchable
       />
@@ -1110,8 +1110,12 @@ const greyBoxClass =
   "h-[30px] w-[30px] shrink-0 rounded-[2px] border border-[#cbd2dc] bg-[#e5e7eb]";
 
 const TicketRoutePanel: React.FC<
-  PartProps & { onCnjChange: (value: string | null) => void }
-> = ({ form, set, onCnjChange }) => (
+  PartProps & {
+    onCnjChange: (value: string | null) => void;
+    merchantOptions: Option[];
+    gdsOptions: Option[];
+  }
+> = ({ form, set, onCnjChange, merchantOptions, gdsOptions }) => (
   <div className="@container min-w-0">
     <div
       className={`${panelClass} grid h-full grid-cols-1 items-center gap-x-4 gap-y-2`}
@@ -1131,24 +1135,7 @@ const TicketRoutePanel: React.FC<
           className={inputClassforTicketRoutePanel}
         />
       </Field>
-
-      <Field
-        label="Class :"
-        htmlFor="txtClass"
-        labelClassName={L1}
-        className="min-w-0"
-      >
-        <input
-          id="txtClass"
-          value={form.txtClass}
-          maxLength={4}
-          autoCapitalize="characters"
-          onChange={(e) => set("txtClass", e.target.value.toUpperCase())}
-          className={inputClassforTicketRoutePanel}
-        />
-      </Field>
-
-      <Field
+  <Field
         label="Destination :"
         htmlFor="txtDestination"
         labelClassName={L1}
@@ -1161,21 +1148,30 @@ const TicketRoutePanel: React.FC<
             maxLength={3}
             autoCapitalize="characters"
             onChange={(e) => set("txtDestination", formatAirportCode(e.target.value))}
-            className="input-style w-[64px] shrink-0 uppercase" // room for 3 letters and a little space
+            className="input-style w-[30%] shrink-0 uppercase" // room for 3 letters and a little space
           />
-          <Field label="CNJ. :" className="ml-auto mr-5 shrink-0">
-            <Combo
-              id="lkpCNJ"
-              fitMenuToBox
-              options={yesNoOptions}
-              value={form.lkpCNJ}
-              onChange={(v) => onCnjChange(v)}
-              className="w-14.5 min-w-0"
-              isSearchable
-            />
-          </Field>
+         <Field
+        label="Class :"
+        htmlFor="txtClass"
+        labelClassName={L1}
+        className="min-w-0 ml-6.5"
+      >
+        <input
+          id="txtClass"
+          value={form.txtClass}
+          maxLength={4}
+          autoCapitalize="characters"
+          onChange={(e) => set("txtClass", e.target.value.toUpperCase())}
+          className={`${inputClassforTicketRoutePanel}`}
+        />
+      </Field>
         </div>
       </Field>
+      
+
+    
+
+    
 
       <Field
         label="Carrier Code :"
@@ -1187,9 +1183,62 @@ const TicketRoutePanel: React.FC<
           id="txtCarrierCode"
           value={form.txtCarrierCode}
           onChange={(e) => set("txtCarrierCode", e.target.value)}
-          className={inputClassforTicketRoutePanel}
+          className="input-style  w-[48%]"
         />
+           <Field label="CNJ. :" className="ml-15 mr-0 shrink-0 ">
+            <Combo
+              id="lkpCNJ"
+              fitMenuToBox
+              options={yesNoOptions}
+              value={form.lkpCNJ}
+              onChange={(v) => onCnjChange(v)}
+              className="w-20 min-w-0"
+              isSearchable
+            />
+          </Field>
       </Field>
+
+      <div className="grid grid-cols-2 gap-x-2">
+       <Field label="GDS :" labelClassName={L1} className="min-w-0">
+  <div className="flex w-full min-w-0 items-center gap-1">
+    <div className="w-[140px] shrink-0">
+      <Combo
+        id="lkpGDS"
+        secondColumnExtra={48}
+        firstHeader="Name"
+        secondHeader="ID"
+        options={gdsOptions}
+        value={form.lkpGDS}
+        onChange={(v) => set("lkpGDS", v)}
+        className="w-full"
+        isSearchable
+      />
+    </div>
+    <input
+      id="txtGdsCode"
+      readOnly
+      tabIndex={-1}
+      aria-label="GDS code"
+      value=""
+      className={greyBoxClass}
+    />
+  </div>
+</Field>
+
+        <Field label="Merchant :" labelClassName={L1} className="min-w-0 ml-13.5">
+          <Combo
+            id="lkpMerchant"
+            secondColumnExtra={56}
+            firstHeader="Name"
+            secondHeader="ID"
+            options={merchantOptions}
+            value={form.lkpMerchant}
+            onChange={(v) => set("lkpMerchant", v)}
+            className="w-20 min-w-0"
+            isSearchable
+          />
+        </Field>
+      </div>
     </div>
   </div>
 );
@@ -1201,23 +1250,21 @@ const TicketRoutePanel: React.FC<
 const A1 = "w-[90px] shrink-0 @2xl:w-[66px]";
 const A2 = "w-[90px] shrink-0 @2xl:w-[52px]";
 const A3 = "w-[90px] shrink-0";
-const A4 = "w-[90px] shrink-0 @2xl:w-[88px]"; // room for "Sup. Fee VAT :"
+const A4 = "w-[90px] shrink-0"; // fits "Sup. Fee VAT :"
 
 const TicketAmountsPanel: React.FC<
   PartProps & {
     computed: Computed;
     fopOptions: Option[];
     alComTypeOptions: Option[];
-    merchantOptions: Option[];
-    gdsOptions: Option[];
   }
-> = ({ form, set, computed, fopOptions, alComTypeOptions, merchantOptions, gdsOptions }) => (
+> = ({ form, set, computed, fopOptions, alComTypeOptions }) => (
   <div className="@container min-w-0">
     <div
-      className={`${panelClass} grid h-full grid-cols-1 content-start items-center gap-x-3 gap-y-2 @md:grid-cols-2 @2xl:grid-cols-[1.05fr_1fr_1.3fr_1.45fr]`}
+      className={`${panelClass} grid h-full grid-cols-1 content-start items-center gap-x-3 gap-y-2 @md:grid-cols-2 @2xl:grid-cols-[1.08fr_1fr_1.21fr_1.21fr] @2xl:gap-x-8`}
     >
       {/* Row 1 */}
-      <Field label="FOP :" labelClassName={A1} className="min-w-0">
+      <Field label="FOP :" labelClassName={A1} className="min-w-0 @2xl:-mr-4">
         <Combo
           id="lkpFOP"
           options={fopOptions}
@@ -1268,7 +1315,7 @@ const TicketAmountsPanel: React.FC<
         label="FOP Cash :"
         htmlFor="txtFopCash"
         labelClassName={A1}
-        className="min-w-0"
+        className="min-w-0 @2xl:-mr-4"
       >
         <MoneyInput
           id="txtFopCash"
@@ -1331,7 +1378,7 @@ const TicketAmountsPanel: React.FC<
         label="FOP CC :"
         htmlFor="txtFopCc"
         labelClassName={A1}
-        className="min-w-0"
+        className="min-w-0 @2xl:-mr-4"
       >
         <MoneyInput
           id="txtFopCc"
@@ -1374,7 +1421,7 @@ const TicketAmountsPanel: React.FC<
         label="FOP EP :"
         htmlFor="txtFopEp"
         labelClassName={A1}
-        className="min-w-0"
+        className="min-w-0 @2xl:-mr-4"
       >
         <MoneyInput
           id="txtFopEp"
@@ -1402,46 +1449,6 @@ const TicketAmountsPanel: React.FC<
 
       <Field label="Net :" labelClassName={A4} className="min-w-0">
         <MoneyReadOnly id="txtNet" value={computed.net} alwaysRed />
-      </Field>
-
-      {/* Row 5: GDS and Merchant, side by side (each takes two of the four columns on a wide panel) */}
-      <Field label="GDS :" labelClassName={A1} className="min-w-0">
-        {/* the dropdown ends where the FOP EP box above it ends; the small grey box sits just after it, in the empty cell to its right */}
-        <div className="relative w-full min-w-0">
-          <Combo
-            id="lkpGDS"
-            secondColumnExtra={48}
-            firstHeader="Name"
-            secondHeader="ID"
-            options={gdsOptions}
-            value={form.lkpGDS}
-            onChange={(v) => set("lkpGDS", v)}
-            className="w-full min-w-0"
-            isSearchable
-          />
-          <input
-            id="txtGdsCode"
-            readOnly
-            tabIndex={-1}
-            aria-label="GDS code"
-            value=""
-            className={`${greyBoxClass} absolute left-full top-0 ml-1`}
-          />
-        </div>
-      </Field>
-
-      <Field label="Merchant :" labelClassName={A3} className="min-w-0 @2xl:col-start-3">
-        <Combo
-          id="lkpMerchant"
-          secondColumnExtra={56}
-          firstHeader="Name"
-          secondHeader="ID"
-          options={merchantOptions}
-          value={form.lkpMerchant}
-          onChange={(v) => set("lkpMerchant", v)}
-          className="w-full min-w-0"
-          isSearchable
-        />
       </Field>
     </div>
   </div>
@@ -1979,7 +1986,7 @@ console.log(onClose);
 
     getTicketSalesVat(PstrCoID, {
       lkpDI: vatDorI,
-      dtpDate: form.dtpDate,
+      dtpRepDate: form.dtpRepDate,
       lkpAirlineNo: form.lkpAirlineNo ?? "",
     })
       .then((data) => {
@@ -1994,7 +2001,7 @@ console.log(onClose);
     return () => {
       cancelled = true;
     };
-  }, [vatDorI, form.dtpDate, form.lkpAirlineNo]);
+  }, [vatDorI, form.dtpRepDate, form.lkpAirlineNo]);
 
   const computed = calcAmounts(form, vat);
 
@@ -2049,9 +2056,9 @@ console.log(onClose);
       airline: form.lkpAirlineNo,
       branch: form.lkpBranch,
       iata: form.lkpIATA,
-      date: form.dtpDate,
-      bspDate: form.dtpBSPDate,
-      flightDate: form.dtpFlightDate,
+      date: form.dtpRepDate,
+      bspDate: form.dtpIssueDate,
+      flightDate: form.dtpCheckIn,
       di: form.lkpDI,
       isVoid: form.lkpVoid === "Yes",
       supplier: form.lkpSupplier,
@@ -2061,7 +2068,7 @@ console.log(onClose);
       email: form.txtEmail,
       staff: form.lkpStaffID,
       trip: form.lkpTrip,
-      returnDate: form.dtpReturnDate,
+      returnDate: form.dtpCheckOut,
       route: form.txtRoute,
       destination: form.txtDestination,
       gds: form.lkpGDS,
@@ -2152,7 +2159,7 @@ console.log(onClose);
       });
       setCustomerAttach(entriesAfterSave(next)); // saved lines now
       setCustomerAttachTouched(false);
-      notify.success("Ticket Sales - Customer Attach saved successfully");
+      notify.success("Saved successfully", "Ticket Sales - Cust. Attach");
       return true;
     } catch (err) {
       notify.error(err instanceof Error ? err.message : "The files could not be saved");
@@ -2175,7 +2182,7 @@ console.log(onClose);
         txtSlNo,
         dtpServerDate: (await tryGetServerDate()) || null,
       });
-      notify.success(deleteSuccessMessage("Ticket Sales - Customer Attach")); // the common message of a delete
+      notify.success(deleteSuccessMessage(), "Ticket Sales - Cust. Attach"); // the common message of a delete
     }
     setCustomerAttach((previous) => previous.filter((e) => e.txtSlNo !== txtSlNo));
   };
@@ -2241,7 +2248,7 @@ console.log(onClose);
       });
       setSupplierAttach(supplierEntriesAfterSave(next)); // saved lines now
       setSupplierAttachTouched(false);
-      notify.success("Ticket Sales - Supplier Attach saved successfully");
+      notify.success("Saved successfully", "Ticket Sales - Supp. Attach");
       return true;
     } catch (err) {
       notify.error(err instanceof Error ? err.message : "The files could not be saved");
@@ -2264,7 +2271,7 @@ console.log(onClose);
         txtSlNo,
         dtpServerDate: (await tryGetServerDate()) || null,
       });
-      notify.success(deleteSuccessMessage("Ticket Sales - Supplier Attach")); // the common message of a delete
+      notify.success(deleteSuccessMessage(), "Ticket Sales - Supp. Attach"); // the common message of a delete
     }
     setSupplierAttach((previous) => previous.filter((e) => e.txtSlNo !== txtSlNo));
   };
@@ -2303,10 +2310,10 @@ console.log(onClose);
         lkpAirlineNo: form.lkpAirlineNo,
         lkpBranch: form.lkpBranch,
         lkpIATA: form.lkpIATA,
-        dtpDate: form.dtpDate,
-        dtpBSPDate: form.dtpBSPDate,
-        dtpFlightDate: form.dtpFlightDate,
-        dtpReturnDate: form.lkpTrip === "RT" ? form.dtpReturnDate : "", // only a Round Trip has a Return Date: One Way saves it as null
+        dtpRepDate: form.dtpRepDate,
+        dtpIssueDate: form.dtpIssueDate,
+        dtpCheckIn: form.dtpCheckIn,
+        dtpCheckOut: form.lkpTrip === "RT" ? form.dtpCheckOut : "", // only a Round Trip has a Return Date: One Way saves it as null
         txtPNRNo: form.txtPNRNo,
         lkpDI: form.lkpDI,
         lkpSupplier: form.lkpSupplier,
@@ -2487,7 +2494,7 @@ console.log(onClose);
       txtCnjTktSlNo: row.txtCnjTktSlNo.trim(),
       dtpServerDate: (await tryGetServerDate()) || null,
     });
-    notify.success(deleteSuccessMessage("Ticket Sales-Conjunction"));
+    notify.success(deleteSuccessMessage(), "Ticket Sales - CNJ");
   };
 
   const closeCnj = () => {
@@ -2673,6 +2680,8 @@ console.log(onClose);
                 form={form}
                 set={set}
                 onCnjChange={handleCnjChange}
+                merchantOptions={merchantOptions}
+                gdsOptions={gdsOptions}
               />
               <TicketAmountsPanel
                 form={form}
@@ -2680,8 +2689,6 @@ console.log(onClose);
                 computed={computed}
                 fopOptions={fopOptions}
                 alComTypeOptions={alComTypeOptions}
-                merchantOptions={merchantOptions}
-                gdsOptions={gdsOptions}
               />
             </div>
 

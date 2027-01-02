@@ -44,10 +44,10 @@ CREATE OR REPLACE PROCEDURE dbo.sp_pageticketsales
     IN    p_lkpairlineno      varchar(3)    DEFAULT NULL,
     IN    p_lkpbranch         varchar(3)    DEFAULT NULL,
     IN    p_lkpiata           varchar(8)    DEFAULT NULL,
-    IN    p_dtpdate           date          DEFAULT NULL,
-    IN    p_dtpbspdate        date          DEFAULT NULL,
-    IN    p_dtpflightdate     date          DEFAULT NULL,
-    IN    p_dtpreturndate     date          DEFAULT NULL,
+    IN    p_dtprepdate           date          DEFAULT NULL,
+    IN    p_dtpissuedate        date          DEFAULT NULL,
+    IN    p_dtpcheckin     date          DEFAULT NULL,
+    IN    p_dtpcheckout     date          DEFAULT NULL,
     IN    p_txtpnrno          varchar(10)   DEFAULT NULL,
     IN    p_lkpdi             varchar(1)    DEFAULT NULL,
     IN    p_lkpsupplier       varchar(12)   DEFAULT NULL,
@@ -139,7 +139,7 @@ BEGIN
     -- ------------------------------------------------------ SAVE / MODIFY
     ELSIF p_strmode IN ('S', 'M') THEN
 
-        IF p_dtpdate IS NULL THEN
+        IF p_dtprepdate IS NULL THEN
             RAISE EXCEPTION 'Please enter ''Date''';
         END IF;
 
@@ -165,7 +165,7 @@ BEGIN
         END IF;
 
         -- the BSP Date only for BSP tickets
-        v_bspdate := CASE WHEN p_lkptkttype IN ('B', 'M') THEN p_dtpbspdate ELSE NULL END;
+        v_bspdate := CASE WHEN p_lkptkttype IN ('B', 'M') THEN p_dtpissuedate ELSE NULL END;
 
         -- A/L Com.: the % and the amount as the screen shows them (one is typed, the other worked out)
         v_commper := p_txtalcom;
@@ -181,7 +181,7 @@ BEGIN
 
             INSERT INTO dbo.tblticketsales
                    (fcoid, fyear, ftickettypeid, fticketslno, fsuffix, frevno, fservicetypeid, fservicetypegroupid, fairlineno,
-                    fairlinecode, fbrid, fiatacode, fdate, fbspdate, ftraveldate, freturndate, fpnr, fdi,
+                    fairlinecode, fbrid, fiatacode, frepdate, fissuedate, fcheckin, fcheckout, fpnr, fdi,
                     fsupplierid, fpaysupplierid, fpaxname, fstaffid, fbgdsstaffid, fpaxtype, fpaxid, fvoid,
                     fserviceid, fgdsstaffid, fmobileno, femail, ftrip, ftourcode, froute, fclass, fdestid, fcnj,
                     fgdsid, fcctype, fcarrier, fnacarriercode, ffarebasis, fmerchant, ffop, fiataamt, fsupfee, fsupfeevatamt,
@@ -190,7 +190,7 @@ BEGIN
                     fuserid, fuserdate, fcuserid, fcuserdate)
             VALUES (p_pstrcoid, p_pstryear, p_lkptkttype, p_txttktslno, COALESCE(p_txtsuffix, '1'), p_txtrevno, NULLIF(BTRIM(p_lkpservice), ''), v_group,
                     NULLIF(BTRIM(p_lkpairlineno), ''), v_airlinecode, p_lkpbranch, NULLIF(BTRIM(p_lkpiata), ''),
-                    p_dtpdate, v_bspdate, p_dtpflightdate, p_dtpreturndate, NULLIF(BTRIM(p_txtpnrno), ''),
+                    p_dtprepdate, v_bspdate, p_dtpcheckin, p_dtpcheckout, NULLIF(BTRIM(p_txtpnrno), ''),
                     NULLIF(BTRIM(p_lkpdi), ''), NULLIF(BTRIM(p_lkpsupplier), ''),
                     NULLIF(BTRIM(p_lkppaysupplierid), ''), NULLIF(BTRIM(p_txtpaxname), ''),
                     NULLIF(BTRIM(p_lkpstaffid), ''), NULLIF(BTRIM(p_txtbookinggdslogin), ''),
@@ -223,10 +223,10 @@ BEGIN
                    fairlineno          = NULLIF(BTRIM(p_lkpairlineno), ''),
                    fairlinecode        = v_airlinecode,
                    fiatacode           = NULLIF(BTRIM(p_lkpiata), ''),
-                   fdate               = p_dtpdate,
-                   fbspdate            = v_bspdate,
-                   ftraveldate         = p_dtpflightdate,
-                   freturndate         = p_dtpreturndate,
+                   frepdate            = p_dtprepdate,
+                   fissuedate          = v_bspdate,
+                   fcheckin            = p_dtpcheckin,
+                   fcheckout           = p_dtpcheckout,
                    fpnr                = NULLIF(BTRIM(p_txtpnrno), ''),
                    fdi                 = NULLIF(BTRIM(p_lkpdi), ''),
                    fsupplierid         = NULLIF(BTRIM(p_lkpsupplier), ''),
