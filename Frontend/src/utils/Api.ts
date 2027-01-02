@@ -235,7 +235,7 @@ export type TicketDetailPayload = {
 /* A line of the Customer Attach popup of a ticket (MANY files for each ticket, saved with the ticket). The keys are the element ids of
    the popup: state name = element id = payload key = response key. */
 export type TicketCustomerAttachRowPayload = {
-  txtSlNo: number; // the line (0 = a new line: the server gives the next free one)
+  txtLineNo: number; // the line (0 = a new line: the server gives the next free one)
   txtFileName: string; // File Name
   imgFile: string | null; // the file as base64; null = the saved file stays as it is
   txtNote: string | null; // Note
@@ -244,14 +244,14 @@ export type TicketCustomerAttachRowPayload = {
 
 /* A file of the ticket as the load gives it (no content: View reads it). */
 export type TicketCustomerAttach = {
-  txtSlNo: number;
+  txtLineNo: number;
   txtFileName: string;
   txtNote: string | null;
 };
 
 /* A line of the Supplier Attach popup of a ticket (MANY files for each ticket, each with its Inv. Type and Note, saved with the ticket). */
 export type TicketSupplierAttachRowPayload = {
-  txtSlNo: number; // the line (0 = a new line: the server gives the next free one)
+  txtLineNo: number; // the line (0 = a new line: the server gives the next free one)
   txtFileName: string; // File Name
   imgFile: string | null; // the file as base64; null = the saved file stays as it is
   txtInvType: string | null; // Inv. Type
@@ -261,7 +261,7 @@ export type TicketSupplierAttachRowPayload = {
 
 /* A supplier file of the ticket as the load gives it (no content: View reads it). */
 export type TicketSupplierAttach = {
-  txtSlNo: number;
+  txtLineNo: number;
   txtFileName: string;
   txtInvType: string | null;
   txtNote: string | null;
@@ -293,11 +293,11 @@ export const modifyTicketSales = (payload: SaveTicketPayload) =>
     body: JSON.stringify(payload),
   });
 
-// ?lkpBranch=JD&txtSuffix=2 (only what is given)
-const ticketQuery = (p: { lkpBranch?: string | null; txtSuffix?: string | number | null; dtpServerDate?: string | null }) => {
+// ?lkpBranch=JD&txtSlNo=2 (only what is given)
+const ticketQuery = (p: { lkpBranch?: string | null; txtSlNo?: string | number | null; dtpServerDate?: string | null }) => {
   const parts: string[] = [];
   if (p.lkpBranch) parts.push(`lkpBranch=${encode(p.lkpBranch)}`);
-  if (p.txtSuffix !== undefined && p.txtSuffix !== null && String(p.txtSuffix).trim() !== "") parts.push(`txtSuffix=${encode(String(p.txtSuffix).trim())}`);
+  if (p.txtSlNo !== undefined && p.txtSlNo !== null && String(p.txtSlNo).trim() !== "") parts.push(`txtSlNo=${encode(String(p.txtSlNo).trim())}`);
   if (p.dtpServerDate) parts.push(`dtpServerDate=${encode(p.dtpServerDate)}`);
   return parts.length > 0 ? `?${parts.join("&")}` : "";
 };
@@ -309,7 +309,7 @@ export const deleteTicketSales = (p: {
   lkpTktType: string;
   txtTktSLNo: string;
   lkpBranch?: string | null;
-  txtSuffix?: string | number | null; // the Sl. No. to delete (a Ticket No. has a row for each Sl. No.)
+  txtSlNo?: string | number | null; // the Sl. No. to delete (a Ticket No. has a row for each Sl. No.)
   dtpServerDate?: string | null; // the server date the page got (the time of the user audit)
 }) =>
   request<{ success: boolean; message: string }>(
@@ -345,13 +345,13 @@ export type LoadedTicket = {
   PstrYear: string;
   lkpTktType: string;
   txtTktSLNo: string;
-  txtSuffix: number;
+  txtSlNo: number;
   lkpAirlineNo: string;
   lkpBranch: string;
   lkpIATA: string;
   dtpRepDate: string;
   dtpIssueDate: string;
-  dtpCheckIn: string;
+  dtpTravelDate: string;
   dtpCheckOut: string;
   txtPNRNo: string;
   lkpDI: string;
@@ -378,6 +378,7 @@ export type LoadedTicket = {
   txtCarrierCode: string;
   txtFareBasis: string;
   lkpMerchant: string;
+  txtOrigin?: string;
   lkpFOP: string;
   txtGFare: number;
   txtSupFee: number;
@@ -417,7 +418,7 @@ export const getTicketSales = (p: {
   lkpTktType: string;
   txtTktSLNo: string;
   lkpBranch?: string | null;
-  txtSuffix?: string | number | null; // the Sl. No. to show: empty = the first one saved
+  txtSlNo?: string | number | null; // the Sl. No. to show: empty = the first one saved
 }) =>
   request<{ success: boolean; ticket: LoadedTicket }>(
     `/ticket-sales/ticket/${encode(p.PstrCoID)}/${encode(p.PstrYear)}/${encode(p.lkpTktType)}/${encode(p.txtTktSLNo)}${ticketQuery(p)}`,
@@ -701,11 +702,11 @@ export const getTicketCustomerAttachFile = async (p: {
   lkpBranch: string;
   lkpTktType: string;
   txtTktSLNo: string;
-  txtSuffix: number; // the Sl. No. of the ticket
-  txtSlNo: number;
+  txtSlNo: number; // the Sl. No. of the ticket
+  txtLineNo: number;
 }): Promise<Blob> => {
   const response = await fetch(
-    `${API_BASE_URL}/ticket-sales/customer-attach/${encode(p.PstrCoID)}/${encode(p.PstrYear)}/${encode(p.lkpBranch)}/${encode(p.lkpTktType)}/${encode(p.txtTktSLNo)}/${p.txtSuffix}/${p.txtSlNo}`,
+    `${API_BASE_URL}/ticket-sales/customer-attach/${encode(p.PstrCoID)}/${encode(p.PstrYear)}/${encode(p.lkpBranch)}/${encode(p.lkpTktType)}/${encode(p.txtTktSLNo)}/${p.txtSlNo}/${p.txtLineNo}`,
     { credentials: "include", cache: "no-store" },
   );
   if (!response.ok) {
@@ -722,12 +723,12 @@ export const saveTicketCustomerAttach = (p: {
   lkpBranch: string;
   lkpTktType: string;
   txtTktSLNo: string;
-  txtSuffix: number; // the Sl. No. of the ticket
+  txtSlNo: number; // the Sl. No. of the ticket
   customerAttachRows: TicketCustomerAttachRowPayload[];
   dtpServerDate?: string | null; // the server date the page got (the time of the rows and of the user audit)
 }) =>
   request<{ success: boolean; message: string }>(
-    `/ticket-sales/customer-attach/${encode(p.PstrCoID)}/${encode(p.PstrYear)}/${encode(p.lkpBranch)}/${encode(p.lkpTktType)}/${encode(p.txtTktSLNo)}/${p.txtSuffix}`,
+    `/ticket-sales/customer-attach/${encode(p.PstrCoID)}/${encode(p.PstrYear)}/${encode(p.lkpBranch)}/${encode(p.lkpTktType)}/${encode(p.txtTktSLNo)}/${p.txtSlNo}`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -742,12 +743,12 @@ export const deleteTicketCustomerAttachLine = (p: {
   lkpBranch: string;
   lkpTktType: string;
   txtTktSLNo: string;
-  txtSuffix: number; // the Sl. No. of the ticket
-  txtSlNo: number;
+  txtSlNo: number; // the Sl. No. of the ticket
+  txtLineNo: number;
   dtpServerDate?: string | null; // the server date the page got (the time of the user audit)
 }) =>
   request<{ success: boolean; message: string }>(
-    `/ticket-sales/customer-attach/${encode(p.PstrCoID)}/${encode(p.PstrYear)}/${encode(p.lkpBranch)}/${encode(p.lkpTktType)}/${encode(p.txtTktSLNo)}/${p.txtSuffix}/${p.txtSlNo}${p.dtpServerDate ? `?dtpServerDate=${encode(p.dtpServerDate)}` : ""}`,
+    `/ticket-sales/customer-attach/${encode(p.PstrCoID)}/${encode(p.PstrYear)}/${encode(p.lkpBranch)}/${encode(p.lkpTktType)}/${encode(p.txtTktSLNo)}/${p.txtSlNo}/${p.txtLineNo}${p.dtpServerDate ? `?dtpServerDate=${encode(p.dtpServerDate)}` : ""}`,
     { method: "DELETE" },
   );
 
@@ -758,11 +759,11 @@ export const getTicketSupplierAttachFile = async (p: {
   lkpBranch: string;
   lkpTktType: string;
   txtTktSLNo: string;
-  txtSuffix: number; // the Sl. No. of the ticket
-  txtSlNo: number;
+  txtSlNo: number; // the Sl. No. of the ticket
+  txtLineNo: number;
 }): Promise<Blob> => {
   const response = await fetch(
-    `${API_BASE_URL}/ticket-sales/supplier-attach/${encode(p.PstrCoID)}/${encode(p.PstrYear)}/${encode(p.lkpBranch)}/${encode(p.lkpTktType)}/${encode(p.txtTktSLNo)}/${p.txtSuffix}/${p.txtSlNo}`,
+    `${API_BASE_URL}/ticket-sales/supplier-attach/${encode(p.PstrCoID)}/${encode(p.PstrYear)}/${encode(p.lkpBranch)}/${encode(p.lkpTktType)}/${encode(p.txtTktSLNo)}/${p.txtSlNo}/${p.txtLineNo}`,
     { credentials: "include", cache: "no-store" },
   );
   if (!response.ok) {
@@ -779,12 +780,12 @@ export const saveTicketSupplierAttach = (p: {
   lkpBranch: string;
   lkpTktType: string;
   txtTktSLNo: string;
-  txtSuffix: number; // the Sl. No. of the ticket
+  txtSlNo: number; // the Sl. No. of the ticket
   supplierAttachRows: TicketSupplierAttachRowPayload[];
   dtpServerDate?: string | null; // the server date the page got (the time of the rows and of the user audit)
 }) =>
   request<{ success: boolean; message: string }>(
-    `/ticket-sales/supplier-attach/${encode(p.PstrCoID)}/${encode(p.PstrYear)}/${encode(p.lkpBranch)}/${encode(p.lkpTktType)}/${encode(p.txtTktSLNo)}/${p.txtSuffix}`,
+    `/ticket-sales/supplier-attach/${encode(p.PstrCoID)}/${encode(p.PstrYear)}/${encode(p.lkpBranch)}/${encode(p.lkpTktType)}/${encode(p.txtTktSLNo)}/${p.txtSlNo}`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -799,12 +800,12 @@ export const deleteTicketSupplierAttachLine = (p: {
   lkpBranch: string;
   lkpTktType: string;
   txtTktSLNo: string;
-  txtSuffix: number; // the Sl. No. of the ticket
-  txtSlNo: number;
+  txtSlNo: number; // the Sl. No. of the ticket
+  txtLineNo: number;
   dtpServerDate?: string | null; // the server date the page got (the time of the user audit)
 }) =>
   request<{ success: boolean; message: string }>(
-    `/ticket-sales/supplier-attach/${encode(p.PstrCoID)}/${encode(p.PstrYear)}/${encode(p.lkpBranch)}/${encode(p.lkpTktType)}/${encode(p.txtTktSLNo)}/${p.txtSuffix}/${p.txtSlNo}${p.dtpServerDate ? `?dtpServerDate=${encode(p.dtpServerDate)}` : ""}`,
+    `/ticket-sales/supplier-attach/${encode(p.PstrCoID)}/${encode(p.PstrYear)}/${encode(p.lkpBranch)}/${encode(p.lkpTktType)}/${encode(p.txtTktSLNo)}/${p.txtSlNo}/${p.txtLineNo}${p.dtpServerDate ? `?dtpServerDate=${encode(p.dtpServerDate)}` : ""}`,
     { method: "DELETE" },
   );
 
@@ -815,7 +816,7 @@ export const deleteTicketCnjRow = (p: {
   lkpTktType: string;
   txtTktSLNo: string;
   lkpBranch?: string | null;
-  txtSuffix?: string | number | null;
+  txtSlNo?: string | number | null;
   txtCnjTktSlNo: string;
   dtpServerDate?: string | null; // the server date the page got (the time of the user audit)
 }) =>

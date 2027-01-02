@@ -1,3 +1,5 @@
+-- SUPERSEDED: dbo.tblticketsales and dbo.tblticketsalesb are now the tech lead's exact definition: see sir_tables/tblticketsales_tblticketsalesb.sql
+--   (fslno = the Sl. No. of the ticket, one customer row per ticket, no fsuffix). Only tblticketsalescnj below is still current.
 -- =====================================================================
 -- The three Ticket Sales tables, created again (empty), with fservicetypeid (varchar 4) BEFORE fservicetypegroupid:
 --   dbo.tblticketsales, dbo.tblticketsalesb, dbo.tblticketsalescnj

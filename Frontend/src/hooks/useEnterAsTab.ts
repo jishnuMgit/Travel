@@ -45,8 +45,12 @@ export function useEnterAsTab() {
 
     if (target.tagName === "TEXTAREA") return;
 
+    // A date box (MUI DatePicker: its day / month / year parts and its calendar button) is ONE stop: Enter goes on to the
+    // box after it, also when the date was just chosen in the calendar (focus is then on the calendar button)
+    const dateBox = target.closest<HTMLElement>(".MuiPickersTextField-root, .MuiPickersInputBase-root");
+
     // Enter on a button presses it (Print, Save ...): it must not be taken for "go on"
-    if (target.tagName === "BUTTON") return;
+    if (target.tagName === "BUTTON" && !dateBox) return;
 
     e.preventDefault();
 
@@ -56,7 +60,16 @@ export function useEnterAsTab() {
       container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
     ).filter((el) => el.offsetParent !== null && isRadioStop(el, container));
 
-    const currentIndex = focusable.indexOf(target);
+    // inside a date box: the next stop is the first one after the last part of that box
+    let currentIndex = focusable.indexOf(target);
+    if (dateBox) {
+      for (let i = focusable.length - 1; i >= 0; i--) {
+        if (dateBox.contains(focusable[i])) {
+          currentIndex = i;
+          break;
+        }
+      }
+    }
 
     if (currentIndex > -1 && currentIndex < focusable.length - 1) {
       focusable[currentIndex + 1].focus();
