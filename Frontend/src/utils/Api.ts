@@ -351,7 +351,7 @@ export type LoadedTicket = {
   lkpIATA: string;
   dtpRepDate: string;
   dtpIssueDate: string;
-  dtpCheckIn: string;
+  dtpTravelDate: string;
   dtpCheckOut: string;
   txtPNRNo: string;
   lkpDI: string;

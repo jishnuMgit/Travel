@@ -149,9 +149,9 @@ export const validateTicketHeader = (i: HeaderInput): HeaderResult => {
   }
 
   const flightDate = parseDate(i.flightDate);
-  if (!flightDate) return fail("Please select 'Flight Date'", "dtpCheckIn");
+  if (!flightDate) return fail("Please select 'Travel Date'", "dtpTravelDate");
   if (dateNumber(date) > dateNumber(flightDate)) {
-    return fail("'Flight Date' should be greater than or equal to 'Date'", "dtpCheckIn");
+    return fail("'Travel Date' should be greater than or equal to 'Date'", "dtpTravelDate");
   }
 
   // a Round Trip has a Return Date
@@ -160,7 +160,7 @@ export const validateTicketHeader = (i: HeaderInput): HeaderResult => {
     if (!returnDate) return fail("Please select 'Return Date'", "dtpCheckOut");
     // the Return Date is after the Flight Date
     if (dateNumber(returnDate) <= dateNumber(flightDate)) {
-      return fail("'Return Date' should be greater than 'Flight Date'", "dtpCheckOut");
+      return fail("'Return Date' should be greater than 'Travel Date'", "dtpCheckOut");
     }
   }
 

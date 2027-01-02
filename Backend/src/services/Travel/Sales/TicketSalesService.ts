@@ -84,7 +84,7 @@ type TicketSalesValues = {
   lkpIATA?: string | null;
   dtpRepDate?: string | null;
   dtpIssueDate?: string | null;
-  dtpCheckIn?: string | null;
+  dtpTravelDate?: string | null;
   dtpCheckOut?: string | null;
   txtPNRNo?: string | null;
   lkpDI?: string | null;
@@ -190,7 +190,7 @@ async function callSpTicketSalesPage(
       p_lkpiata            => $10::varchar,
       p_dtprepdate            => $11::date,
       p_dtpissuedate         => $12::date,
-      p_dtpcheckin      => $13::date,
+      p_dtptraveldate      => $13::date,
       p_dtpcheckout      => $14::date,
       p_txtpnrno           => $15::varchar,
       p_lkpdi              => $16::varchar,
@@ -255,7 +255,7 @@ async function callSpTicketSalesPage(
       p.lkpIATA ?? null,
       p.dtpRepDate ?? null,
       p.dtpIssueDate ?? null,
-      p.dtpCheckIn ?? null,
+      p.dtpTravelDate ?? null,
       p.dtpCheckOut ?? null,
       p.txtPNRNo ?? null,
       p.lkpDI ?? null,
@@ -561,7 +561,7 @@ const cleanTicketSales = (payload: SaveTicketSalesPayload) => {
     lkpIATA: textOrNull(payload.lkpIATA, 8, "IATA"),
     dtpRepDate,
     dtpIssueDate: dateOrNull(payload.dtpIssueDate, "BSP Date"),
-    dtpCheckIn: dateOrNull(payload.dtpCheckIn, "Flight Date"),
+    dtpTravelDate: dateOrNull(payload.dtpTravelDate, "Travel Date"),
     dtpCheckOut: dateOrNull(payload.dtpCheckOut, "Return Date"),
     txtPNRNo: textOrNull(payload.txtPNRNo, 10, "PNR"),
     lkpDI: textOrNull(payload.lkpDI, 1, "D/I"),
@@ -898,7 +898,7 @@ const mapTicketRow = (r: Bag) => ({
   lkpIATA: toText(r.fiatacode),
   dtpRepDate: toScreenDate(r.frepdate),
   dtpIssueDate: toScreenDate(r.fissuedate),
-  dtpCheckIn: toScreenDate(r.fcheckin),
+  dtpTravelDate: toScreenDate(r.fcheckin),
   dtpCheckOut: toScreenDate(r.fcheckout),
   txtPNRNo: toText(r.fpnr),
   lkpDI: toText(r.fdi),
@@ -1192,7 +1192,7 @@ const AUDIT_SCREEN = "Ticket Sales";
 // the labels of the screen, by element id
 const AUDIT_LABELS: Record<string, string> = {
   lkpTktType: "Ticket Type", txtTktSLNo: "Ticket No.", txtSuffix: "Sl. No.", lkpAirlineNo: "Airline No.", lkpBranch: "Branch",
-  lkpIATA: "IATA", dtpRepDate: "Date", dtpIssueDate: "BSP Date", dtpCheckIn: "Flight Date", dtpCheckOut: "Return Date",
+  lkpIATA: "IATA", dtpRepDate: "Date", dtpIssueDate: "BSP Date", dtpTravelDate: "Travel Date", dtpCheckOut: "Return Date",
   txtPNRNo: "PNR No.", lkpDI: "D/I", lkpSupplier: "Supplier", lkpPaySupplierID: "Sup. Payment", txtPaxName: "Pax Name",
   lkpStaffID: "Staff", txtBookingGDSLogin: "Booking GDS Login", lkpPaxType: "Pax Type", txtPaxNameId: "Pax ID", lkpVoid: "Void",
   lkpService: "Service Type", txtSalesGDSLogin: "Sales GDS Login", txtMobile: "Mobile", txtEmail: "E-mail", lkpTrip: "Trip",

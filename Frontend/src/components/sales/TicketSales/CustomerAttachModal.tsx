@@ -205,7 +205,7 @@ const CustomerAttachModal: React.FC<CustomerAttachModalProps> = ({ open, entries
         <Header Name="Ticket Sales - Customer Attach" onClose={closeAndKeep} />
         {/* the second line of the heading: the ticket and its customer (the same green as the title bar, so it is one heading of two lines) */}
         {subTitle && (
-          <div className="relative -mt-1.5 bg-[#9fdfbc] px-4 pb-1.5 text-[12px] font-medium text-gray-800">{subTitle}</div>
+          <div className="relative -mt-1.5 bg-[#78d4a4] px-4 pb-1.5 text-[12px] font-medium text-gray-800">{subTitle}</div>
         )}
 
         {/* the form of the popup (the old frmTicketSalesCAttach): Enter in a box = the Save button; nothing is posted to a page, the

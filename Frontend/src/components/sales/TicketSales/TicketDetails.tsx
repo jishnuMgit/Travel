@@ -105,7 +105,7 @@ type FormState = {
 
   dtpRepDate: string;
   dtpIssueDate: string;
-  dtpCheckIn: string;
+  dtpTravelDate: string;
   lkpDI: string | null;
   lkpVoid: string | null;
 
@@ -250,7 +250,7 @@ const initialForm = (): FormState => ({
 
   dtpRepDate: TODAY,
   dtpIssueDate: "",
-  dtpCheckIn: "",
+  dtpTravelDate: "",
   lkpDI: "I",
   lkpVoid: "No",
 
@@ -313,7 +313,7 @@ const formFromTicket = (t: LoadedTicket, tktName: string): Partial<FormState> =>
 
   dtpRepDate: t.dtpRepDate,
   dtpIssueDate: t.dtpIssueDate,
-  dtpCheckIn: t.dtpCheckIn,
+  dtpTravelDate: t.dtpTravelDate,
   dtpCheckOut: t.dtpCheckOut,
   txtPNRNo: t.txtPNRNo,
   lkpDI: orNull(t.lkpDI),
@@ -779,7 +779,7 @@ const TicketDetailsFields: React.FC<
   <div
     className={`${panelClass} grid grid-cols-1 items-center md:grid-cols-2 lg:grid-cols-12`}
   >
-    {/* row 1: Date | BSP Date | Flight Date | Return Date | D/I */}
+    {/* row 1: Date | BSP Date | Travel Date | Return Date | D/I */}
     <Field label="Rep.Date :" labelClassName={LA} className="min-w-0 lg:col-span-2 mb-2">
       <div className="w-35 min-w-0">
         <AppDatePicker
@@ -801,13 +801,13 @@ const TicketDetailsFields: React.FC<
       </div>
     </Field>
    
-    <Field label="Flight Date :" labelClassName={LDATE} className="min-w-0 lg:col-span-2 mb-2">
+    <Field label="Travel Date :" labelClassName={LDATE} className="min-w-0 lg:col-span-2 mb-2">
       <div className="w-[112px] shrink-0">
         <AppDatePicker
-        id="dtpCheckIn"
-        label="Flight Date"
-        value={form.dtpCheckIn}
-        onChange={(v) => set("dtpCheckIn", v)}
+        id="dtpTravelDate"
+        label="Travel Date"
+        value={form.dtpTravelDate}
+        onChange={(v) => set("dtpTravelDate", v)}
       />
       </div>
     </Field>
@@ -2058,7 +2058,7 @@ console.log(onClose);
       iata: form.lkpIATA,
       date: form.dtpRepDate,
       bspDate: form.dtpIssueDate,
-      flightDate: form.dtpCheckIn,
+      flightDate: form.dtpTravelDate,
       di: form.lkpDI,
       isVoid: form.lkpVoid === "Yes",
       supplier: form.lkpSupplier,
@@ -2312,7 +2312,7 @@ console.log(onClose);
         lkpIATA: form.lkpIATA,
         dtpRepDate: form.dtpRepDate,
         dtpIssueDate: form.dtpIssueDate,
-        dtpCheckIn: form.dtpCheckIn,
+        dtpTravelDate: form.dtpTravelDate,
         dtpCheckOut: form.lkpTrip === "RT" ? form.dtpCheckOut : "", // only a Round Trip has a Return Date: One Way saves it as null
         txtPNRNo: form.txtPNRNo,
         lkpDI: form.lkpDI,
