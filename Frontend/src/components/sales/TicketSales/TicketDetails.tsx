@@ -284,7 +284,7 @@ const initialForm = (): FormState => ({
   txtCarrierCode: "",
   txtFareBasis: "",
   lkpMerchant: null,
-  txtOrigin: "M",
+  txtOrigin: "", // empty while a new ticket is typed; the save stores M, a loaded ticket shows it
   txtFopCash: "0.00",
   txtFopCc: "0.00",
   txtFopEp: "0.00",
@@ -343,7 +343,7 @@ const formFromTicket = (t: LoadedTicket, tktName: string): Partial<FormState> =>
   txtCarrierCode: t.txtCarrierCode,
   txtFareBasis: t.txtFareBasis,
   lkpMerchant: orNull(t.lkpMerchant),
-  txtOrigin: t.txtOrigin || "M",
+  txtOrigin: t.txtOrigin === "M" ? "M" : "", // saved by this screen = M (older rows hold 0: nothing shown)
 
   lkpFOP: orNull(t.lkpFOP),
   txtGFare: money2(t.txtGFare),
@@ -1236,18 +1236,19 @@ const TicketRoutePanel: React.FC<
       <div className="grid grid-cols-2 gap-x-2">
        <Field label="GDS :" labelClassName={L1} className="min-w-0">
   <div className="flex w-full min-w-0 items-center gap-1">
-    <Combo
-      id="lkpGDS"
-      menuWidth={200}
-      secondColumnExtra={48}
-      firstHeader="Name"
-      secondHeader="ID"
-      options={gdsOptions}
-      value={form.lkpGDS}
-      onChange={(v) => set("lkpGDS", v)}
-      className="min-w-0 flex-1"
-      isSearchable
-    />
+    <div className="w-[140px] shrink-0">
+      <Combo
+        id="lkpGDS"
+        secondColumnExtra={48}
+        firstHeader="Name"
+        secondHeader="ID"
+        options={gdsOptions}
+        value={form.lkpGDS}
+        onChange={(v) => set("lkpGDS", v)}
+        className="w-full"
+        isSearchable
+      />
+    </div>
     <input
       id="txtOrigin"
       readOnly
@@ -1260,17 +1261,17 @@ const TicketRoutePanel: React.FC<
   </div>
 </Field>
 
-        <Field label="Merchant :" labelClassName={L1} className="min-w-0">
+        <Field label="Merchant :" labelClassName={L1} className="min-w-0 ml-13.5">
           <Combo
             id="lkpMerchant"
-            menuWidth={190}
+            menuWidth={180}
             firstColumnWidth={44}
             firstHeader="ID"
             secondHeader="Name"
             options={merchantOptions}
             value={form.lkpMerchant}
             onChange={(v) => set("lkpMerchant", v)}
-            className="w-full min-w-0"
+            className="w-20 min-w-0"
             isSearchable
           />
         </Field>
@@ -1701,8 +1702,7 @@ console.log(onClose);
           rows.map((r) => ({
             value: r.fpid,
             label: r.fpname ?? r.fpid, // the box shows the name
-            listFirst: r.fpid, // the list reads "ID | Name"
-            secondLabel: r.fpname ?? r.fpid,
+            secondLabel: r.fpid, // the list reads "Name | ID"
           })),
         );
       })
@@ -1761,7 +1761,8 @@ console.log(onClose);
           rows.map((r) => ({
             value: r.fpid,
             label: r.fpname ?? r.fpid, // the box shows the name
-            secondLabel: r.fpid, // the list reads "Name | ID"
+            listFirst: r.fpid, // the list reads "ID | Name"
+            secondLabel: r.fpname ?? r.fpid,
           })),
         );
       })
